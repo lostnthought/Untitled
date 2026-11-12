@@ -1,3 +1,8 @@
+
+/**
+ * @file mesh.c
+ * @brief Mesh functions that modify and initialize Mesh data.
+ */
 #include <math.h>
 #include <assert.h>
 #include <stdio.h>
@@ -8,25 +13,12 @@
 #include "core/mesh.h"
 #include "uthash/uthash.h"
 
-
-
-// ADJACENCY MAP
-// Builds a map of triangles that are adjacent by storing references per triangle. Uses UTHASH.
 typedef struct WeldedVertexKey
 {
     int32_t x;
     int32_t y;
     int32_t z;
 } WeldedVertexKey;
-
-WeldedVertexKey get_welded_key(vec3 pos, float epsilon)
-{
-    WeldedVertexKey key;
-    key.x = (int32_t)floorf(pos.x / epsilon);
-    key.y = (int32_t)floorf(pos.y / epsilon);
-    key.z = (int32_t)floorf(pos.z / epsilon);
-    return key;
-}
 
 typedef struct WeldedEntry
 {
@@ -51,8 +43,54 @@ typedef struct EdgePairEntry
 
 } EdgePairEntry;
 
-EdgePairEntry * edge_pair_table = NULL;
-WeldedEntry * welded_table = NULL;
+/**
+ * @brief Quantizes a position to its voxel boundary to be used as a WeldedVertexKey.
+ * @note The point of this is to avoid points that are slightly offset from one another breaking the adjacency map.
+ * @param pos The position.
+ * @param epsilon The epsilon that controls how quantized the positions become.
+ * @returns The resulting key.
+ */
+static WeldedVertexKey get_welded_key(vec3 pos, float epsilon);
+
+/**
+ * @brief Removes extraneous points from a ConvexHull that aren't referenced by its HullFace%s after running incremental_hull().
+ * @param in_vertices The vertices to test.
+ * @param in_faces The faces to test against.
+ */
+static void clean_up_hull(Vector * in_vertices, Vector * in_faces);
+
+/**
+ * @brief Checks what faces are visible (facing) the given point.
+ * @param p The new point to check against.
+ * @param vertices The current vec3 vertices on the ConvexHull.
+ * @param hull_faces The current MeshFace%s on the ConvexHull.
+ * @param hull_indices The indices that are indirections into hull_faces that provide all valid faces.
+ * @param visible_faces_indices The expanding list of visible faces.
+ * @details
+ * \f$\text{ADD TO LIST, if } ((p - f_A) \cdot \vec{f_N}) \gt 0\f$
+ */
+static void check_face_visibility(vec3 p, Vector vertices, Vector hull_faces, Vector hull_indices, Vector * visible_faces_indices);
+
+static void check_horizon_edges(MeshFace * face, Vector vertices, Vector * edges, Vector * counts);
+static void add_horizon_face_to_hull_faces(size_t p_idx, HorizonEdge e, Vector vertices, vec3 center, Vector * hull_faces, Vector * hull_indices, bool epa);
+static int pick_lowest_point(ConvexHull * hull);
+static bool setup_initial_hull_points(ConvexHull * hull);
+
+// ADJACENCY MAP
+// Builds a map of triangles that are adjacent by storing references per triangle. Uses UTHASH.
+
+static WeldedVertexKey get_welded_key(vec3 pos, float epsilon)
+{
+    WeldedVertexKey key;
+    key.x = (int32_t)floorf(pos.x / epsilon);
+    key.y = (int32_t)floorf(pos.y / epsilon);
+    key.z = (int32_t)floorf(pos.z / epsilon);
+    return key;
+}
+
+
+static EdgePairEntry * edge_pair_table = NULL;
+static WeldedEntry * welded_table = NULL;
 
 
 void build_adjacency_map(Mesh * mesh)
@@ -256,7 +294,7 @@ void deduplicate(Vector * in_verts, Vector * faces)
 
 
 // remove extraneous points from hull that aren't referenced by faces
-void clean_up_hull(Vector * in_vertices, Vector * in_faces)
+static void clean_up_hull(Vector * in_vertices, Vector * in_faces)
 {
 
     deduplicate(in_vertices, in_faces);
@@ -308,7 +346,7 @@ void clean_up_hull(Vector * in_vertices, Vector * in_faces)
 
 
 // INCREMENTAL HULL
-void check_face_visibility(vec3 p, Vector vertices, Vector hull_faces, Vector hull_indices, Vector * visible_faces_indices)
+static void check_face_visibility(vec3 p, Vector vertices, Vector hull_faces, Vector hull_indices, Vector * visible_faces_indices)
 {
     MeshFace * faces = CAST_VEC(hull_faces, MeshFace);
     int * indices = CAST_VEC(hull_indices, int);
@@ -329,7 +367,7 @@ void check_face_visibility(vec3 p, Vector vertices, Vector hull_faces, Vector hu
 
 
 
-void check_horizon_edges(MeshFace * face, Vector vertices, Vector * edges, Vector * counts)
+static void check_horizon_edges(MeshFace * face, Vector vertices, Vector * edges, Vector * counts)
 {
 
     vec3 * points = CAST_VEC(vertices, vec3);
@@ -374,7 +412,7 @@ void check_horizon_edges(MeshFace * face, Vector vertices, Vector * edges, Vecto
 
 
 
-void add_horizon_face_to_hull_faces(size_t p_idx, HorizonEdge e, Vector vertices, vec3 center, Vector * hull_faces, Vector * hull_indices, bool epa)
+static void add_horizon_face_to_hull_faces(size_t p_idx, HorizonEdge e, Vector vertices, vec3 center, Vector * hull_faces, Vector * hull_indices, bool epa)
 {
     
     vec3 * points = CAST_VEC(vertices, vec3);
@@ -402,7 +440,7 @@ void add_horizon_face_to_hull_faces(size_t p_idx, HorizonEdge e, Vector vertices
 }
 
 
-void expand_hull
+static void expand_hull
     (
         vec3 p,
         int index,
@@ -511,7 +549,7 @@ void expand_hull
 
 
 
-int pick_lowest_point(ConvexHull * hull)
+static int pick_lowest_point(ConvexHull * hull)
 {
     AXIS longest;
     if (hull->aabb.extents.x >= hull->aabb.extents.y && hull->aabb.extents.x >= hull->aabb.extents.z) longest = X;
@@ -560,7 +598,7 @@ int pick_lowest_point(ConvexHull * hull)
 
 
 
-bool setup_initial_hull_points(ConvexHull * hull)
+static bool setup_initial_hull_points(ConvexHull * hull)
 {
     
     int lowest_index = pick_lowest_point(hull);

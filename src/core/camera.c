@@ -1,3 +1,8 @@
+
+/**
+ * @file camera.c
+ * @brief Functions for camera.
+ */
 #include <math.h>
 #include <omp.h>
 #include <assert.h>
@@ -14,14 +19,116 @@
 #include "physics/physics.h"
 #include "physics/GJK.h"
 
+/**
+ * @brief Calculates a stride based on how stretched the legs are from the center position.
+ * @param player_pos The center of the player but with z = where the feet should be.
+ * @param left_leg The left leg.
+ * @param right_leg The right leg.
+ * @returns The value that determines speed for this timestep.
+ */
 static float calculate_stride_governor(vec3 player_pos, LegIK *left_leg, LegIK *right_leg);
+
+/**
+ * @brief Finds collisions against the Player%'s proposed position through a SceneData.
+ * @param start Where the Player starts at.
+ * @param proposed Where the Player is moving to.
+ * @param p The array of CollisionPoints that is being addded to during the collision check.
+ * @param contact_count The amount of contacts emitted so far.
+ */
 static void player_find_collision(vec3 start, vec3 proposed, CollisionPoints p[MAX_PLAYER_CONTACTS], int * contact_count);
+
+/**
+ * @brief Refer to Ken Perlin's 2 joint IK implmentation.
+ * @see https://mrl.cs.nyu.edu/~perlin/ik/ik.java.html
+ */
 static void define_M(vec3 P, vec3 D, vec3 minv[3], vec3 mfwd[3]);
-static bool update_leg(LegIK * leg, LegIK * other_leg, vec3 tr, vec3 vel);
+
+/**
+ * @brief Refer to Ken Perlin's 2 joint IK implmentation.
+ * @see https://mrl.cs.nyu.edu/~perlin/ik/ik.java.html
+ */
 static vec3 rot(vec3 M[3], vec3 a);
+/**
+ * @brief Refer to Ken Perlin's 2 joint IK implmentation.
+ * @see https://mrl.cs.nyu.edu/~perlin/ik/ik.java.html
+ */
 static bool solve_Q(Skeleton * s, vec3 D, vec3 * Q, vec3 * P, vec3 hip_pos);
+
+/**
+ * @brief Raycasts forward and downward to determine how far a leg can go and also updates the leg position if it is already taking a step.
+ * @param leg The leg that is updating.
+ * @param other_leg The other leg.
+ * @param vel The input velocity.
+ * @returns true if footstep is completed.
+ * \begin{aligned}
+ * &\text{Def:} \\\\
+ * & \quad D = \text{ Desired Stride} \\\\
+ * & \quad H = \text{ Step Height} \\\\
+ * \hat{f_0} &= \begin{bmatrix} \cos(y) \\\\ \sin(y) \\\\ \sin(p) \end{bmatrix} \\\\
+ * \hat{r_0} &= \begin{bmatrix} -\sin(y) \\\\ \cos(y) \\\\ 0 \end{bmatrix} \\\\
+ * \hat{f} &= \frac{\hat{f_0}}{||\hat{f_0}||} \\\\
+ * \hat{r} &= \frac{\hat{r_0}}{||\hat{r_0}||} \\\\
+ * w_0 &= \begin{bmatrix} v_x \hat{f_x} + v_y \hat{r_x} \\\\ v_x \hat{f_y} + v_y \hat{r_y} \end{bmatrix} \\\\
+ * w &= \frac{w_0}{||w_0||} \\\\
+ * t &= \begin{bmatrix} P_{B,x} + w_x \cdot D \\\\ P_{B,y} + w_y \cdot D \\\\ P_{B,z} \end{bmatrix} \\\\
+ * s_s &= \begin{bmatrix} P_{A,x} \\\\ P_{A,y} \\\\ P_{A,z} + H \end{bmatrix} \\\\
+ * s_e &= \begin{bmatrix} t_x \\\\ t_y \\\\ t_z + H \end{bmatrix} \\\\
+ * \vec{h_{d,0}} &= s_e - s_s \\\\
+ * h_l &= ||\vec{h_{d,0}}|| \\\\
+ * \vec{h_d} &= \frac{\vec{h_{d,0}}}{h_l} \\\\
+ * & R(t, \vec{v}, O) = O + t\vec{v} \\\\
+ * t_{\text{hit}} &= \begin{cases}
+ * & min({t \ge 0 | R(t, \vec{h_d}, s_s) \in \mathcal S }), & \text{if }R(t, \vec{h_d}, s_s) \text{ hits }\mathcal S\\\\
+ * & h_l, & \text{otherwise} \\\\
+ * \end{cases} \\\\
+ * d_s &= \begin{cases}
+ * R(t_{\text{hit}}, \vec{h_d}, s_s), & \text{ if } t_{\text{hit}} < h_l \\\\
+ * s_e, & \text{otherwise}
+ * \end{cases} \\\\
+ * \vec{d_d} &= \begin{bmatrix} 0 \\\\ 0\\\\ -1 \end{bmatrix}\\\\
+ * t_{\text{hit},1} &= \begin{cases}
+ * & min({t \ge 0 | R(t, \vec{d_d}, d_s) \in \mathcal S }), & \text{if }R(t, \vec{d_d}, d_s) \text{ hits }\mathcal S\\\\
+ * & h_l, & \text{otherwise} \\\\
+ * \end{cases} \\\\
+ * t_1 &= R(t_{\text{hit},1}, \vec{d_d}, d_s) \\\\
+ * \end{aligned}
+ */
+static bool update_leg(LegIK * leg, LegIK * other_leg, vec3 vel);
+
+/**
+ * @brief Updates a Spring%'s velocity and position based on the difference between its current position and target position.
+ * @param s The spring to update.
+ * @details
+ * \begin{aligned}
+ * F &= -s (p - p_t) \\\\
+ * a &= F + -d \vec{v} \\\\
+ * \vec{v} &= \vec{v} + a \Delta t \\\\
+ * p &= p + \vec{v} \Delta t \\\\
+ * \end{aligned}
+ */
 static void update_spring(Spring * s);
+
+/**
+ * @brief Updates a Spring%'s angular velocity and rotation based on the difference between its current rotation and target rotation.
+ * @param s The spring to update.
+ * @param dt The dt for the step.
+ * @details
+ * \begin{aligned}
+ * d &= (r - t) \in (0, \pi)\\\\
+ * \tau &= \omega d + d s \\\\
+ * \omega &= \omega + (\tau \Delta t) \\\\
+ * r &= r + (\omega \Delta t) \\\\
+ * \end{aligned}
+ */
 static void update_angular_spring(Spring * s, float dt);
+
+/**
+ * @brief Calculates camera vectors and roll based on the angular Spring attached to it.
+ * @param cam The camera to update.
+ * @param s The spring to update.
+ * @param input_acceleration Movement vectors to modify roll.
+ * @param dt The simulation time.
+ */
 static void calculate_camera_angles(Camera * cam, Spring* s, vec3 input_acceleration, float dt);
 
 void
@@ -905,6 +1012,41 @@ static vec3 rot(vec3 M[3], vec3 a)
     return b;
 }
 
+// From Perlin's 2 joint IK implementation
+static bool solve_Q(Skeleton * s, vec3 D, vec3 * Q, vec3 * P, vec3 hip_pos)
+{
+
+    vec3 HIP_POS = hip_pos;
+
+    *P = vec3_sub(*P, HIP_POS);
+
+    float A = s->upper_leg_length;
+    float B = s->lower_leg_length;
+
+    vec3 MINV[3], MFWD[3];
+
+    define_M(*P, D, MINV, MFWD);
+
+    vec3 R = rot(MINV, *P);
+
+    
+    float C = sqrtf(vec3_dot(R, R));
+    float d = MAX(0, MIN(A, (C + (A * A - B * B) / C) / 2));
+
+    float E = sqrtf(A * A - d * d);
+
+    vec3 S = {d, E, 0};
+
+    *Q = rot(MFWD, S);
+
+    *P = vec3_add(*P, HIP_POS);
+    *Q = vec3_add(*Q, HIP_POS);
+
+    return (d > 0 && d < A);
+    
+}
+
+
 
 // Calculates physical body velocity derived entirely from leg positions
 void update_body_from_legs(LegIK *left_leg, LegIK *right_leg, vec3 intended_vel, float dt)
@@ -988,7 +1130,9 @@ void update_body_from_legs(LegIK *left_leg, LegIK *right_leg, vec3 intended_vel,
     player.pc->vel = vec3_add(player.pc->vel, vec3_scale(acceleration, dt));
 
 }
-static bool update_leg(LegIK * leg, LegIK * other_leg, vec3 tr, vec3 vel)
+
+
+static bool update_leg(LegIK * leg, LegIK * other_leg, vec3 vel)
 {
     
 
@@ -1023,9 +1167,6 @@ static bool update_leg(LegIK * leg, LegIK * other_leg, vec3 tr, vec3 vel)
     vec3 horiz_dir = vec3_sub(sweep_end, sweep_start);
     float horiz_dist = vec3_length(horiz_dir);
     if (horiz_dist > 0.001f) horiz_dir = vec3_scale(horiz_dir, 1.0f / horiz_dist);
-    vec3 inv_horiz_dir = {1.0f/horiz_dir.x, 1.0f/horiz_dir.y, 1.0f/horiz_dir.z};
-
-    BVHNode * scene_nodes = CAST_VEC(GLOBALS.scene_data.bvh_nodes, BVHNode);
     RayHit hit = raycast_scene(sweep_start, horiz_dir, horiz_dist, false);
 
     vec3 drop_start = (hit.hit) ? hit.pos : sweep_end;
@@ -1036,7 +1177,6 @@ static bool update_leg(LegIK * leg, LegIK * other_leg, vec3 tr, vec3 vel)
     }
 
     vec3 down_dir = {0,0,-1};
-    vec3 inv_down_dir = {1.0f/down_dir.x, 1.0f/down_dir.y, 1.0f/down_dir.z};
     
 
     hit = raycast_scene(drop_start, down_dir, INFINITY, false);
@@ -1053,7 +1193,6 @@ static bool update_leg(LegIK * leg, LegIK * other_leg, vec3 tr, vec3 vel)
         leg->stepping_off_ledge = false;
     }
 
-    bool falling = false;
     if (leg->stepping)
     {
         
@@ -1094,41 +1233,6 @@ static bool update_leg(LegIK * leg, LegIK * other_leg, vec3 tr, vec3 vel)
     
     return false;
 }
-
-// From Perlin's 2 joint IK implementation
-static bool solve_Q(Skeleton * s, vec3 D, vec3 * Q, vec3 * P, vec3 hip_pos)
-{
-
-    vec3 HIP_POS = hip_pos;
-
-    *P = vec3_sub(*P, HIP_POS);
-
-    float A = s->upper_leg_length;
-    float B = s->lower_leg_length;
-
-    vec3 MINV[3], MFWD[3];
-
-    define_M(*P, D, MINV, MFWD);
-
-    vec3 R = rot(MINV, *P);
-
-    
-    float C = sqrtf(vec3_dot(R, R));
-    float d = MAX(0, MIN(A, (C + (A * A - B * B) / C) / 2));
-
-    float E = sqrtf(A * A - d * d);
-
-    vec3 S = {d, E, 0};
-
-    *Q = rot(MFWD, S);
-
-    *P = vec3_add(*P, HIP_POS);
-    *Q = vec3_add(*Q, HIP_POS);
-
-    return (d > 0 && d < A);
-    
-}
-
 
 
 
@@ -1205,8 +1309,8 @@ void update_skeleton(Skeleton * s, Camera * cam, vec3 vel)
 
     bool hit_floor = false;
         
-    bool left_hit_floor = update_leg(&s->left_leg, &s->right_leg, left_tr, vel);
-    bool right_hit_floor = update_leg(&s->right_leg, &s->left_leg, right_tr, vel);
+    bool left_hit_floor = update_leg(&s->left_leg, &s->right_leg, vel);
+    bool right_hit_floor = update_leg(&s->right_leg, &s->left_leg, vel);
 
     s->p_left = s->left_leg.pos;
     s->p_left = vec3_add(s->p_left, left_tr);

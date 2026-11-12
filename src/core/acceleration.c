@@ -1,4 +1,9 @@
 
+/**
+ * @file acceleration.c
+ * @brief Acceleration structure generation and how we traverse them.
+ */
+
 #include "core/camera.h"
 
 #include "utilities/mathf.h"
@@ -9,17 +14,98 @@
 #include "render/render.h"
 #include "load/init.h"
 
-
-#define MIN_LEAF_AMT 4
-
+/**
+ * @brief Swaps a and b.
+ */
 static void swap_size_t(size_t * a, size_t * b);
+
+/**
+ * @brief Assigns next nodes for stackless traversal top-down.
+ * @param nodes The BVHNode%s to assign over.
+ * @param index The recursive current node index.
+ * @param next Either the parent's right or parent-parent's right etc.
+ */
 static void assign_next_nodes(BVHNode * nodes, int index, int next);
-static bool BVH_slab_test_aabb(RayHit * hit, AABB aabb, vec3 origin, vec3 dir, vec3 inv_dir);
-static void ray_traverse_mesh_bvh(Mesh * m, MeshNode * mn, BVHNode * nodes, vec3 origin, vec3 inv_pos, vec3 dir, vec3 mod_dir, vec3 inv_dir, RayHit * hit, size_t mesh, size_t tri, bool check_normal);
-static bool ray_traverse_scene_bvh(SceneData * sd, BVHNode * nodes, vec3 origin, vec3 inv_pos, vec3 dir, vec3 mod_dir, vec3 inv_dir, RayHit * hit, size_t mesh, size_t tri, bool check_normal);
-static bool process_collision_node(Mesh * m, MeshNode * mn, BVHNode * node, vec3 proposed, CollisionPoints * p);
+
+/**
+ * @brief Slab test for BVH.
+ * @param hit The RayHit that tests its t value.
+ * @param aabb The AABB to slab test.
+ * @param origin The origin of the ray.
+ * @param inv_dir \f$\frac{1}{\mathit{ray}}\f$
+ * @returns true if node is entered.
+ */
+static bool BVH_slab_test_aabb(RayHit * hit, AABB aabb, vec3 origin, vec3 inv_dir);
+
+/**
+ * @brief Traverses a Mesh%'s triangle BVH.
+ * @param m The target Mesh.
+ * @param mn The target MeshNode.
+ * @param nodes The BVHNode tree.
+ * @param inv_pos \f$M^{-1} \begin{bmatrix} o_x \\ o_y \\ o_z \\ 1 \end{bmatrix}\f$
+ * @param mod_dir \f$M^{-1} \begin{bmatrix} d_x \\ d_y \\ d_z \\ 0 \end{bmatrix}\f$
+ * @param inv_dir \f$\frac{1}{\mathit{mod\_dir}}\f$
+ * @param hit The current RayHit data for the query.
+ * @param check_normal If it should cull backfaces.
+ */
+static void ray_traverse_mesh_bvh(Mesh * m, MeshNode * mn, BVHNode * nodes, vec3 inv_pos, vec3 mod_dir, vec3 inv_dir, RayHit * hit, bool check_normal);
+
+/**
+ * @brief Traverses a SceneData%'s MeshNode BVH.
+ * @param sd The SceneData to process.
+ * @param nodes The BVH.
+ * @param origin The ray origin.
+ * @param dir The ray dir.
+ * @param mod_dir The ray transformed into this scene - unused.
+ * @param inv_dir \f$\frac{1}{\mathit{mod\_dir}}\f$
+ * @param hit The RayHit data for the search.
+ * @param check_normal If it should cull backfaces.
+ */
+static void  ray_traverse_scene_bvh(SceneData * sd, BVHNode * nodes, vec3 origin, vec3 dir, vec3 mod_dir, vec3 inv_dir, RayHit * hit, bool check_normal);
+
+
+/**
+ * @brief Processes Player collision against a static MeshNode%'s triangle BVH node.
+ * @param m The static Mesh.
+ * @param mn The static MeshNode.
+ * @param node The BVH node to process.
+ * @param proposed The position to check.
+ * @param p The collision data to modify.
+ */
+static void process_collision_node(Mesh * m, MeshNode * mn, BVHNode * node, vec3 proposed, CollisionPoints * p);
+
+/**
+ * @brief Subdivides the SceneData%'s MeshNode%s into a BVH.
+ * @param bvh_nodes The created BVHNode%s.
+ * @param indices The array of indices that are sorted as the BVH is built.
+ * @param aabbs The AABB%s of each MeshNode.
+ * @param pidx The parent idx.
+ * @param depth The current depth.
+ * @param axes_tried How many axes have been unsuccessfully tried for a given node before a split is decided as impossible at 3.
+ * @returns false if it is a leaf.
+ */
 static bool subdivide_scene_bvh(Vector * bvh_nodes, size_t * indices, AABB * aabbs, int pidx, int depth, int axes_tried);
-static bool subdivide_mesh_tri_bvh(Mesh * mesh, size_t * indices, int indices_count, int pidx, int depth, int axes_tried);
+
+/**
+ * @brief Subdivides the Mesh%'s triangles into a BVH.
+ * @param mesth The Mesh.
+ * @param pidx The parent idx.
+ * @param depth The current depth.
+ * @param axes_tried How many axes have been unsuccessfully tried for a given node before a split is decided as impossible at 3.
+ * @returns false if it is a leaf.
+ */
+static bool subdivide_mesh_tri_bvh(Mesh * mesh, int pidx, int depth, int axes_tried);
+/**
+ * @brief Subdivides the SceneData%'s Light%s into a BVH.
+ * @param bvh_nodes The created BVHNode%s.
+ * @param indices The array of indices that are sorted as the BVH is built.
+ * @param aabbs The AABB%s of each MeshNode.
+ * @param lights The array of Light%s.
+ * @param pidx The parent idx.
+ * @param depth The current depth.
+ * @param axes_tried How many axes have been unsuccessfully tried for a given node before a split is decided as impossible at 3.
+ * @returns false if it is a leaf.
+ */
 static bool subdivide_light_bvh(Vector * bvh_nodes, size_t * indices, AABB * aabbs, Light * lights, int pidx, int depth, int axes_tried);
 
 static void swap_size_t(size_t * a, size_t * b)
@@ -28,8 +114,6 @@ static void swap_size_t(size_t * a, size_t * b)
     *a = *b;
     *b = c;
 }
-
-
 
 static void assign_next_nodes(BVHNode * nodes, int index, int next)
 {
@@ -47,7 +131,7 @@ static void assign_next_nodes(BVHNode * nodes, int index, int next)
 }
 
 
-static bool BVH_slab_test_aabb(RayHit * hit, AABB aabb, vec3 origin, vec3 dir, vec3 inv_dir)
+static bool BVH_slab_test_aabb(RayHit * hit, AABB aabb, vec3 origin, vec3 inv_dir)
 {
     
     float tx1 = (aabb.min_x - origin.x) * inv_dir.x;
@@ -212,14 +296,14 @@ bool ray_intersects_obb_with_point(OBB obb, vec3 origin, vec3 dir, vec3 * inters
 
 
 
-static void ray_traverse_mesh_bvh(Mesh * m, MeshNode * mn, BVHNode * nodes, vec3 origin, vec3 inv_pos, vec3 dir, vec3 mod_dir, vec3 inv_dir, RayHit * hit, size_t mesh, size_t tri, bool check_normal)
+static void ray_traverse_mesh_bvh(Mesh * m, MeshNode * mn, BVHNode * nodes, vec3 inv_pos, vec3 mod_dir, vec3 inv_dir, RayHit * hit, bool check_normal)
 {
 
     int ni = 0;
     while (ni >= 0)
     {
         BVHNode * node = &nodes[ni];
-        if (!BVH_slab_test_aabb(hit, node->aabb, inv_pos, dir, inv_dir))
+        if (!BVH_slab_test_aabb(hit, node->aabb, inv_pos, inv_dir))
         {
             ni = node->next;
             continue;
@@ -286,7 +370,7 @@ static void ray_traverse_mesh_bvh(Mesh * m, MeshNode * mn, BVHNode * nodes, vec3
 }
 
 
-static bool ray_traverse_scene_bvh(SceneData * sd, BVHNode * nodes, vec3 origin, vec3 inv_pos, vec3 dir, vec3 mod_dir, vec3 inv_dir, RayHit * hit, size_t mesh, size_t tri, bool check_normal)
+static void ray_traverse_scene_bvh(SceneData * sd, BVHNode * nodes, vec3 origin, vec3 dir, vec3 mod_dir, vec3 inv_dir, RayHit * hit,  bool check_normal)
 {
 
     int ni = 0;
@@ -294,7 +378,7 @@ static bool ray_traverse_scene_bvh(SceneData * sd, BVHNode * nodes, vec3 origin,
     {
         
         BVHNode * node = &nodes[ni];
-        if (!BVH_slab_test_aabb(hit, node->aabb, origin, dir, inv_dir))
+        if (!BVH_slab_test_aabb(hit, node->aabb, origin, inv_dir))
         {
             ni = node->next;
             continue;
@@ -319,7 +403,7 @@ static bool ray_traverse_scene_bvh(SceneData * sd, BVHNode * nodes, vec3 origin,
                 vec3 inv_md = (vec3){1.0f/md.x, 1.0f/md.y, 1.0f/md.z};
                 if (m->static_mesh)
                 {
-                    ray_traverse_mesh_bvh(m, mn, mnodes, origin, pm, dir, md, inv_md, hit, mesh, tri, check_normal);
+                    ray_traverse_mesh_bvh(m, mn, mnodes, pm, md, inv_md, hit, check_normal);
                 }
                 else
                 {
@@ -356,7 +440,6 @@ static bool ray_traverse_scene_bvh(SceneData * sd, BVHNode * nodes, vec3 origin,
         }
     
     }
-    return false;
     
 }
 
@@ -371,7 +454,7 @@ RayHit raycast_scene(vec3 start, vec3 dir, float initial_t, bool check_normal)
     BVHNode * nodes = CAST_VEC(GLOBALS.scene_data.bvh_nodes, BVHNode);
     vec3 inv_dir = {(dir.x == 0) ? 100000.0f : 1.0f/dir.x, (dir.y == 0) ? 100000.0f : 1.0f/dir.y, (dir.z == 0) ? 100000.0f : 1.0f/dir.z};
 
-    ray_traverse_scene_bvh(&GLOBALS.scene_data, nodes, start, start, dir, dir, inv_dir, &hit, 0, 0, check_normal);
+    ray_traverse_scene_bvh(&GLOBALS.scene_data, nodes, start, dir, dir, inv_dir, &hit, check_normal);
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
     if (hit.hit && hit.mesh_node_idx >= 0 && hit.mesh_node_idx < GLOBALS.mesh_nodes.count)
     {
@@ -384,7 +467,7 @@ RayHit raycast_scene(vec3 start, vec3 dir, float initial_t, bool check_normal)
 
 
 
-static bool process_collision_node(Mesh * m, MeshNode * mn, BVHNode * node, vec3 proposed, CollisionPoints * p)
+static void process_collision_node(Mesh * m, MeshNode * mn, BVHNode * node, vec3 proposed, CollisionPoints * p)
 {
     
     MeshFace * fs = CAST_VEC(m->tris, MeshFace);
@@ -423,7 +506,6 @@ static bool process_collision_node(Mesh * m, MeshNode * mn, BVHNode * node, vec3
         }
 
     }
-    return false;
 }
 
 
@@ -851,7 +933,7 @@ void init_scene_bvh()
 
 
 
-static bool subdivide_mesh_tri_bvh(Mesh * mesh, size_t * indices, int indices_count, int pidx, int depth, int axes_tried)
+static bool subdivide_mesh_tri_bvh(Mesh * mesh, int pidx, int depth, int axes_tried)
 {
     
     BVHNode * nodes = CAST_VEC(mesh->nodes, BVHNode);
@@ -949,10 +1031,6 @@ static bool subdivide_mesh_tri_bvh(Mesh * mesh, size_t * indices, int indices_co
 
 
 
-    size_t * left_indices = malloc(sizeof(size_t) * indices_count);
-    size_t left_indices_count = 0;
-    size_t * right_indices = malloc(sizeof(size_t) * indices_count);
-    size_t right_indices_count = 0;
             
     switch(longest)
     {
@@ -1103,8 +1181,6 @@ static bool subdivide_mesh_tri_bvh(Mesh * mesh, size_t * indices, int indices_co
         parent->next = -1;
         parent->index = mesh->nodes.count - 1;
         
-        free(left_indices);
-        free(right_indices);
         
         
         return false;
@@ -1112,7 +1188,7 @@ static bool subdivide_mesh_tri_bvh(Mesh * mesh, size_t * indices, int indices_co
     else if (did_split)
     {
 
-        bool divided = subdivide_mesh_tri_bvh(mesh, left_indices, left_indices_count, mesh->nodes.count-1, depth, axes_tried+1);
+        bool divided = subdivide_mesh_tri_bvh(mesh, mesh->nodes.count-1, depth, axes_tried+1);
         
         return true;
     }
@@ -1128,7 +1204,7 @@ static bool subdivide_mesh_tri_bvh(Mesh * mesh, size_t * indices, int indices_co
     nodes = CAST_VEC(mesh->nodes, BVHNode);
     parent = &nodes[pidx];
     parent->left = mesh->nodes.count-1;
-    bool divided = subdivide_mesh_tri_bvh(mesh, left_indices, left_indices_count, mesh->nodes.count-1, depth + 1, 0);
+    bool divided = subdivide_mesh_tri_bvh(mesh, mesh->nodes.count-1, depth + 1, 0);
     nodes = CAST_VEC(mesh->nodes, BVHNode);
     parent = &nodes[pidx];
 
@@ -1140,12 +1216,10 @@ static bool subdivide_mesh_tri_bvh(Mesh * mesh, size_t * indices, int indices_co
     nodes = CAST_VEC(mesh->nodes, BVHNode);
     parent = &nodes[pidx];
     parent->right = mesh->nodes.count-1;
-    divided = subdivide_mesh_tri_bvh(mesh, right_indices, right_indices_count, mesh->nodes.count-1, depth + 1, 0);
+    divided = subdivide_mesh_tri_bvh(mesh, mesh->nodes.count-1, depth + 1, 0);
     nodes = CAST_VEC(mesh->nodes, BVHNode);
     parent = &nodes[pidx];
 
-    free(left_indices);
-    free(right_indices);
     return true;
     
 
@@ -1187,7 +1261,7 @@ void init_mesh_tri_bvh(Mesh * mesh)
 
     }
 
-    subdivide_mesh_tri_bvh(mesh, indices, mesh->tris.count, mesh->nodes.count-1, 0, 0);
+    subdivide_mesh_tri_bvh(mesh, mesh->nodes.count-1, 0, 0);
 
 
     BVHNode * nodes = CAST_VEC(mesh->nodes, BVHNode);

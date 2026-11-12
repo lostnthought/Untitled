@@ -210,7 +210,7 @@ static int generate_capsule_hull_manifold(CapsuleData* cap, mat4 cap_transform, 
     return contact_count; // Will be 0, 1, or 2
 }
 
-void clip_manifold(Manifold * manifold, CollisionPoints * p, CollisionData a_cd, mat4 modelA, CollisionData b_cd, mat4 modelB)
+static void clip_manifold(Manifold * manifold, CollisionPoints * p, CollisionData a_cd, mat4 modelA, CollisionData b_cd, mat4 modelB)
 {
 
     
