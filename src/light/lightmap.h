@@ -18,6 +18,41 @@ void bake_reflection_probes();
 /**
  * @brief Bakes a UV Lightmap based on which UVIsland%s have UVIsland.currently_rasterizing set.
  * @param The LightmapData for the lightmap.
+ * @details
+ * \begin{align}
+ * & V(N) = \left\lbrace \begin{aligned}
+ *  & \tau_1, \tau_2 \in \sim \mathcal U [0, 1] \\\\
+ *  & \phi = 2 \pi \cot \tau_1 \\\\
+ *  & \vec v = \left\lbrack \begin{aligned}
+ *   & \cos(\phi) \cdot \sqrt{\tau_2}\\\\
+ *   & \sin(\phi) \cdot \sqrt{\tau_2}\\\\
+ *   & \sqrt{1 - \tau_2} \\\\
+ *  \end{aligned} \right\rbrack \\\\
+ *  & \left\lbrace \begin{aligned}
+ *   & \begin{aligned}
+ *    & T = \begin{bmatrix} 0 \\\\ -1 \\\\ 0 \end{bmatrix}\\\\
+ *    & B = \begin{bmatrix} -1 \\\\ 0 \\\\ 0 \end{bmatrix}\\\\
+ *   \end{aligned}, & \text{if } N_z < -0.99998796 \\\\ \\\\
+ *   & \begin{aligned}
+ *    & \alpha = \frac{1}{1+N_z}\\\\
+ *    & \beta = -N_x \cdot N_y \cdot \alpha \\\\
+ *    & T = \begin{bmatrix} 1 - N_x^2\alpha \\\\ \beta \\\\ -N_x \end{bmatrix}\\\\
+ *    & B = \begin{bmatrix} \beta \\\\ 1 - N_y^2\alpha \\\\ -N_y \end{bmatrix}\\\\
+ *   \end{aligned}, & \text{otherwise} \\\\ 
+ *  \end{aligned} \right\. \\\\ 
+ *  & M_n = \begin{bmatrix} T_x & B_x & N_x \\\\ T_y & B_y & N_y \\\\ T_z & B_z & N_z \end{bmatrix}\\\\
+ *  & \vec v = M_n \cdot \vec v \\\\
+ *  & \frac{\vec v}{||\vec v||}
+ * \end{aligned} \right. \\\\
+ * O &= p \\\\
+ * v &= V(\vec{n})\\\\
+ * & \text{for } B \in[0, B_{\text{max}}): \\\\
+ * & \quad R(t) = O + t\vec v \\\\
+ * & \quad t_{\text{hit}} = \begin{cases}
+ * & min({t \ge 0 | R(t) \in \mathcal S }), & \text{if }R(t) \text{ hits }\mathcal S\\\\
+ * & \infty, & \text{otherwise}
+ * \end{cases} \\\\
+ * \end{align}
  */
 void bake_lightmap(LightmapData * ld);
 

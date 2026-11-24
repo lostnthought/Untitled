@@ -1006,6 +1006,8 @@ void upload_bake_lights_gpu(GLuint * lights_ssbo)
     free(snodes);
 }
 
+
+
 void bake_lightmap(LightmapData * ld)
 {
     

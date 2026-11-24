@@ -394,8 +394,7 @@ void process_sdl_event(SDL_Event event)
 
         float max_pitch = (M_PI / 2.0f);
         float min_pitch = -(M_PI / 2.0f) + 0.01f;
-        cam.pitch =
-            SDL_clamp(cam.pitch, min_pitch, max_pitch);
+        cam.pitch = SDL_clamp(cam.pitch, min_pitch, max_pitch);
         cam.yaw = wrap_angle_pi(cam.yaw);
 
         

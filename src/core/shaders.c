@@ -547,9 +547,9 @@ void init_dynamic_shader()
     {
         
         ShaderProgram * dynamic_shader = &DYNAMIC_SHADER[i];
-        sprintf(dynamic_shader->vert_path, "../src/render/dynamic.vert");
-        sprintf(dynamic_shader->geom_path, "../src/render/dynamic.geom");
-        sprintf(dynamic_shader->frag_path, "../src/render/dynamic.frag");
+        sprintf(dynamic_shader->vert_path, "src/render/dynamic.vert");
+        sprintf(dynamic_shader->geom_path, "src/render/dynamic.geom");
+        sprintf(dynamic_shader->frag_path, "src/render/dynamic.frag");
 
 
         dynamic_shader->program = create_ubershader_program(dynamic_shader->vert_path, dynamic_shader->geom_path, dynamic_shader->frag_path, i);
@@ -634,8 +634,8 @@ void init_dynamic_shader()
 
 void init_shadow_map_shader()
 {
-    sprintf(SHADOW_MAP_SHADER.vert_path, "../src/render/shadow.vert");
-    sprintf(SHADOW_MAP_SHADER.frag_path, "../src/render/shadow.frag");
+    sprintf(SHADOW_MAP_SHADER.vert_path, "src/render/shadow.vert");
+    sprintf(SHADOW_MAP_SHADER.frag_path, "src/render/shadow.frag");
 
     SHADOW_MAP_SHADER.program = create_shader_program(SHADOW_MAP_SHADER.vert_path, SHADOW_MAP_SHADER.frag_path);
 
@@ -646,9 +646,9 @@ void init_shadow_map_shader()
     SHADOW_MAP_SHADER.uniforms[1].location = glGetUniformLocation(SHADOW_MAP_SHADER.program, "view");
 
     
-    sprintf(POINT_LIGHT_SHADOW_SHADER.vert_path, "../src/render/point_light_shadows.vert");
-    sprintf(POINT_LIGHT_SHADOW_SHADER.geom_path, "../src/render/point_light_shadows.geom");
-    sprintf(POINT_LIGHT_SHADOW_SHADER.frag_path, "../src/render/point_light_shadows.frag");
+    sprintf(POINT_LIGHT_SHADOW_SHADER.vert_path, "src/render/point_light_shadows.vert");
+    sprintf(POINT_LIGHT_SHADOW_SHADER.geom_path, "src/render/point_light_shadows.geom");
+    sprintf(POINT_LIGHT_SHADOW_SHADER.frag_path, "src/render/point_light_shadows.frag");
     // POINT_LIGHT_SHADOW_SHADER.program = create_shader_program(POINT_LIGHT_SHADOW_SHADER.vert_path, POINT_LIGHT_SHADOW_SHADER.frag_path);
     POINT_LIGHT_SHADOW_SHADER.program = create_geometry_shader_program(POINT_LIGHT_SHADOW_SHADER.vert_path, POINT_LIGHT_SHADOW_SHADER.geom_path, POINT_LIGHT_SHADOW_SHADER.frag_path);
 
@@ -664,8 +664,8 @@ void init_shadow_map_shader()
 
 void init_wireframe_shader()
 {
-    sprintf(WIREFRAME_SHADER.vert_path, "../src/render/wireframe.vert");
-    sprintf(WIREFRAME_SHADER.frag_path, "../src/render/wireframe.frag");
+    sprintf(WIREFRAME_SHADER.vert_path, "src/render/wireframe.vert");
+    sprintf(WIREFRAME_SHADER.frag_path, "src/render/wireframe.frag");
 
     WIREFRAME_SHADER.program = create_shader_program(WIREFRAME_SHADER.vert_path, WIREFRAME_SHADER.frag_path);
 
@@ -693,16 +693,16 @@ void init_postprocess_shader()
     for (int i = 0; i < perm_count; i++)
     {
         
-        sprintf(POSTPROCESS_SHADER[i].vert_path, "../src/render/postprocess.vert");
-        sprintf(POSTPROCESS_SHADER[i].frag_path, "../src/render/postprocess.frag");
+        sprintf(POSTPROCESS_SHADER[i].vert_path, "src/render/postprocess.vert");
+        sprintf(POSTPROCESS_SHADER[i].frag_path, "src/render/postprocess.frag");
         POSTPROCESS_SHADER[i].program = create_postprocess_program(POSTPROCESS_SHADER[i].vert_path, POSTPROCESS_SHADER[i].frag_path, permutations[i], false, 0);
         POSTPROCESS_SHADER[i].perm = permutations[i];
     }
     for (int i = perm_count; i < perm_count + PPDVIEW_MAX - 1; i++)
     {
         
-        sprintf(POSTPROCESS_SHADER[i].vert_path, "../src/render/postprocess.vert");
-        sprintf(POSTPROCESS_SHADER[i].frag_path, "../src/render/postprocess.frag");
+        sprintf(POSTPROCESS_SHADER[i].vert_path, "src/render/postprocess.vert");
+        sprintf(POSTPROCESS_SHADER[i].frag_path, "src/render/postprocess.frag");
         POSTPROCESS_SHADER[i].program = create_postprocess_program(POSTPROCESS_SHADER[i].vert_path, POSTPROCESS_SHADER[i].frag_path, 0, true, i - perm_count + 1);
     }
     
@@ -762,8 +762,8 @@ void init_postprocess_shader()
 void init_brdf_shader()
 {
 
-    sprintf(BRDF_SHADER.vert_path, "../src/render/postprocess.vert");
-    sprintf(BRDF_SHADER.frag_path, "../src/utilities/brdf.frag");
+    sprintf(BRDF_SHADER.vert_path, "src/render/postprocess.vert");
+    sprintf(BRDF_SHADER.frag_path, "src/utilities/brdf.frag");
 
     BRDF_SHADER.program = create_shader_program(BRDF_SHADER.vert_path, BRDF_SHADER.frag_path);
 
@@ -775,8 +775,8 @@ void init_brdf_shader()
 void init_sky_shader()
 {
 
-    sprintf(SKY_SHADER.vert_path, "../src/render/sky.vert");
-    sprintf(SKY_SHADER.frag_path, "../src/render/sky.frag");
+    sprintf(SKY_SHADER.vert_path, "src/render/sky.vert");
+    sprintf(SKY_SHADER.frag_path, "src/render/sky.frag");
 
     SKY_SHADER.program = create_shader_program(SKY_SHADER.vert_path, SKY_SHADER.frag_path);
     SKY_SHADER.uniforms[0].location = glGetUniformLocation(SKY_SHADER.program, "uCubemap");
@@ -786,8 +786,8 @@ void init_sky_shader()
 void init_lightmap_shader()
 {
 
-    sprintf(LIGHTMAP_SHADER.vert_path, "../src/light/lightmap.vert");
-    sprintf(LIGHTMAP_SHADER.frag_path, "../src/light/lightmap.frag");
+    sprintf(LIGHTMAP_SHADER.vert_path, "src/light/lightmap.vert");
+    sprintf(LIGHTMAP_SHADER.frag_path, "src/light/lightmap.frag");
 
     LIGHTMAP_SHADER.program = create_shader_program(LIGHTMAP_SHADER.vert_path, LIGHTMAP_SHADER.frag_path);
 
@@ -795,8 +795,8 @@ void init_lightmap_shader()
 void init_text_shader()
 {
 
-    sprintf(TEXT_SHADER.vert_path, "../src/ui/text.vert");
-    sprintf(TEXT_SHADER.frag_path, "../src/ui/text.frag");
+    sprintf(TEXT_SHADER.vert_path, "src/ui/text.vert");
+    sprintf(TEXT_SHADER.frag_path, "src/ui/text.frag");
 
     TEXT_SHADER.program = create_shader_program(TEXT_SHADER.vert_path, TEXT_SHADER.frag_path);
 
@@ -811,8 +811,8 @@ void init_text_shader()
 void init_ui_shader()
 {
 
-    sprintf(UI_SHADER.vert_path, "../src/ui/ui.vert");
-    sprintf(UI_SHADER.frag_path, "../src/ui/ui.frag");
+    sprintf(UI_SHADER.vert_path, "src/ui/ui.vert");
+    sprintf(UI_SHADER.frag_path, "src/ui/ui.frag");
 
     UI_SHADER.program = create_shader_program(UI_SHADER.vert_path, UI_SHADER.frag_path);
 
@@ -879,21 +879,21 @@ void init_lightmap_bounce_compute_shader()
 {
 
 
-    LIGHTMAP_BOUNCE_SHADER = create_compute_shader("../src/light/lightmap_bounce.comp");
-    LIGHTMAP_DENOISE_SHADER = create_compute_shader("../src/light/lightmap_denoise.comp");
-    LIGHTMAP_DILATE_SHADER = create_compute_shader("../src/light/lightmap_dilate.comp");
-    PROBE_BAKE_SHADER = create_compute_shader("../src/light/probe_bake.comp");
-    PROBE_UNPACK_SHADER = create_compute_shader("../src/light/probe_unpack.comp");
-    DIRECTIONAL_MAP_NORMALIZE_SHADER = create_compute_shader("../src/light/directional_map_normalize.comp");
+    LIGHTMAP_BOUNCE_SHADER = create_compute_shader("src/light/lightmap_bounce.comp");
+    LIGHTMAP_DENOISE_SHADER = create_compute_shader("src/light/lightmap_denoise.comp");
+    LIGHTMAP_DILATE_SHADER = create_compute_shader("src/light/lightmap_dilate.comp");
+    PROBE_BAKE_SHADER = create_compute_shader("src/light/probe_bake.comp");
+    PROBE_UNPACK_SHADER = create_compute_shader("src/light/probe_unpack.comp");
+    DIRECTIONAL_MAP_NORMALIZE_SHADER = create_compute_shader("src/light/directional_map_normalize.comp");
 
 }
 void init_cull_clusers_compute_shader()
 {
     
-    INIT_CLUSTER_AABBS_SHADER = create_compute_shader("../src/render/init_cluster_aabbs.comp");
+    INIT_CLUSTER_AABBS_SHADER = create_compute_shader("src/render/init_cluster_aabbs.comp");
 
 
-    CULL_CLUSTERS_SHADER.program = create_compute_shader("../src/render/cull_clusters.comp");
+    CULL_CLUSTERS_SHADER.program = create_compute_shader("src/render/cull_clusters.comp");
     sprintf(CULL_CLUSTERS_SHADER.uniforms[0].name, "uGridSize");
     CULL_CLUSTERS_SHADER.uniforms[0].location = glGetUniformLocation(CULL_CLUSTERS_SHADER.program, "uGridSize");
     sprintf(CULL_CLUSTERS_SHADER.uniforms[1].name, "uNear");
@@ -909,8 +909,8 @@ void init_cull_clusers_compute_shader()
 void init_cull_draw_calls_compute_shader()
 {
     
-    sprintf(CULL_DRAW_CALLS_SHADER.vert_path, "../src/render/cull_draw_calls.comp");
-    CULL_DRAW_CALLS_SHADER.program = create_compute_shader("../src/render/cull_draw_calls.comp");
+    sprintf(CULL_DRAW_CALLS_SHADER.vert_path, "src/render/cull_draw_calls.comp");
+    CULL_DRAW_CALLS_SHADER.program = create_compute_shader("src/render/cull_draw_calls.comp");
 
     sprintf(CULL_DRAW_CALLS_SHADER.uniforms[0].name, "uInstanceCount");
     CULL_DRAW_CALLS_SHADER.uniforms[0].location = glGetUniformLocation(CULL_DRAW_CALLS_SHADER.program, "uInstanceCount");
@@ -920,22 +920,22 @@ void init_cull_draw_calls_compute_shader()
     CULL_DRAW_CALLS_SHADER.uniforms[2].location = glGetUniformLocation(CULL_DRAW_CALLS_SHADER.program, "uArrayOffset");
 
     
-    sprintf(INDIRECT_PREFIX_SHADER.vert_path, "../src/render/indirect_prefix.comp");
-    INDIRECT_PREFIX_SHADER.program = create_compute_shader("../src/render/indirect_prefix.comp");
+    sprintf(INDIRECT_PREFIX_SHADER.vert_path, "src/render/indirect_prefix.comp");
+    INDIRECT_PREFIX_SHADER.program = create_compute_shader("src/render/indirect_prefix.comp");
 
     sprintf(INDIRECT_PREFIX_SHADER.uniforms[0].name, "n");
     INDIRECT_PREFIX_SHADER.uniforms[0].location = glGetUniformLocation(INDIRECT_PREFIX_SHADER.program, "n");
     
-    sprintf(ELEMENTS_PREFIX_SHADER.vert_path, "../src/render/elements_prefix.comp");
-    ELEMENTS_PREFIX_SHADER.program = create_compute_shader("../src/render/elements_prefix.comp");
+    sprintf(ELEMENTS_PREFIX_SHADER.vert_path, "src/render/elements_prefix.comp");
+    ELEMENTS_PREFIX_SHADER.program = create_compute_shader("src/render/elements_prefix.comp");
     sprintf(ELEMENTS_PREFIX_SHADER.uniforms[0].name, "n");
     ELEMENTS_PREFIX_SHADER.uniforms[0].location = glGetUniformLocation(ELEMENTS_PREFIX_SHADER.program, "n");
 
 
     
 
-    sprintf(CULL_POINT_LIGHT_SHADOWS_SHADER.vert_path, "../src/render/cull_point_light_shadows.comp");
-    CULL_POINT_LIGHT_SHADOWS_SHADER.program = create_compute_shader("../src/render/cull_point_light_shadows.comp");
+    sprintf(CULL_POINT_LIGHT_SHADOWS_SHADER.vert_path, "src/render/cull_point_light_shadows.comp");
+    CULL_POINT_LIGHT_SHADOWS_SHADER.program = create_compute_shader("src/render/cull_point_light_shadows.comp");
 
     sprintf(CULL_POINT_LIGHT_SHADOWS_SHADER.uniforms[0].name, "uLightPos");
     CULL_POINT_LIGHT_SHADOWS_SHADER.uniforms[0].location = glGetUniformLocation(CULL_POINT_LIGHT_SHADOWS_SHADER.program, "uLightPos");
@@ -960,7 +960,7 @@ void init_cull_draw_calls_compute_shader()
 
 void init_audio_shader()
 {
-    AUDIO_PROBE_BAKE_SHADER = create_compute_shader("../src/audio/audio_probe_bake.comp");
+    AUDIO_PROBE_BAKE_SHADER = create_compute_shader("src/audio/audio_probe_bake.comp");
     
 }
 
@@ -972,8 +972,8 @@ void init_depth_pre_pass_shader()
 
     for (int i = 0; i < GBUFFER_VERSIONS; i++)
     {
-        sprintf(DEPTH_PRE_PASS_SHADER[i].vert_path, "../src/render/depth_pre_pass.vert");
-        sprintf(DEPTH_PRE_PASS_SHADER[i].frag_path, "../src/render/depth_pre_pass.frag");
+        sprintf(DEPTH_PRE_PASS_SHADER[i].vert_path, "src/render/depth_pre_pass.vert");
+        sprintf(DEPTH_PRE_PASS_SHADER[i].frag_path, "src/render/depth_pre_pass.frag");
         DEPTH_PRE_PASS_SHADER[i].program = create_gbuffer_program(DEPTH_PRE_PASS_SHADER[i].vert_path, DEPTH_PRE_PASS_SHADER[i].frag_path, i);
     }
     sprintf(DEPTH_PRE_PASS_SHADER_MSAA[0].name, "default");
@@ -981,14 +981,14 @@ void init_depth_pre_pass_shader()
 
     for (int i = 0; i < GBUFFER_VERSIONS; i++)
     {
-        sprintf(DEPTH_PRE_PASS_SHADER_MSAA[i].vert_path, "../src/render/depth_pre_pass_no_gbuffer.vert");
-        sprintf(DEPTH_PRE_PASS_SHADER_MSAA[i].frag_path, "../src/render/depth_pre_pass_no_gbuffer.frag");
+        sprintf(DEPTH_PRE_PASS_SHADER_MSAA[i].vert_path, "src/render/depth_pre_pass_no_gbuffer.vert");
+        sprintf(DEPTH_PRE_PASS_SHADER_MSAA[i].frag_path, "src/render/depth_pre_pass_no_gbuffer.frag");
         DEPTH_PRE_PASS_SHADER_MSAA[i].program = create_gbuffer_program(DEPTH_PRE_PASS_SHADER_MSAA[i].vert_path, DEPTH_PRE_PASS_SHADER_MSAA[i].frag_path, i);
     }
         
 
-    sprintf(DEPTH_DOWNSAMPLE_SHADER.vert_path, "../src/render/postprocess.vert");
-    sprintf(DEPTH_DOWNSAMPLE_SHADER.frag_path, "../src/render/depth_downsample.frag");
+    sprintf(DEPTH_DOWNSAMPLE_SHADER.vert_path, "src/render/postprocess.vert");
+    sprintf(DEPTH_DOWNSAMPLE_SHADER.frag_path, "src/render/depth_downsample.frag");
 
 
     DEPTH_DOWNSAMPLE_SHADER.program = create_shader_program(DEPTH_DOWNSAMPLE_SHADER.vert_path, DEPTH_DOWNSAMPLE_SHADER.frag_path);
@@ -998,8 +998,8 @@ void init_depth_pre_pass_shader()
 void init_ssao_shader()
 {
 
-    sprintf(SSAO_SHADER.vert_path, "../src/render/postprocess.vert");
-    sprintf(SSAO_SHADER.frag_path, "../src/render/ssao.frag");
+    sprintf(SSAO_SHADER.vert_path, "src/render/postprocess.vert");
+    sprintf(SSAO_SHADER.frag_path, "src/render/ssao.frag");
 
     SSAO_SHADER.program = create_shader_program(SSAO_SHADER.vert_path, SSAO_SHADER.frag_path);
 
@@ -1013,8 +1013,8 @@ void init_ssao_shader()
     SSAO_SHADER.uniforms[3].location = glGetUniformLocation(SSAO_SHADER.program, "uSSAOResolution");
 
 
-    sprintf(SSAO_BLUR_SHADER.vert_path, "../src/render/postprocess.vert");
-    sprintf(SSAO_BLUR_SHADER.frag_path, "../src/render/ssao_blur.frag");
+    sprintf(SSAO_BLUR_SHADER.vert_path, "src/render/postprocess.vert");
+    sprintf(SSAO_BLUR_SHADER.frag_path, "src/render/ssao_blur.frag");
 
     SSAO_BLUR_SHADER.program = create_shader_program(SSAO_BLUR_SHADER.vert_path, SSAO_BLUR_SHADER.frag_path);
     sprintf(SSAO_BLUR_SHADER.uniforms[0].name, "uSSAOInput");
@@ -1027,8 +1027,8 @@ void init_ssao_shader()
 void init_dof_shader()
 {
 
-    sprintf(COC_SHADER.vert_path, "../src/render/postprocess.vert");
-    sprintf(COC_SHADER.frag_path, "../src/render/coc.frag");
+    sprintf(COC_SHADER.vert_path, "src/render/postprocess.vert");
+    sprintf(COC_SHADER.frag_path, "src/render/coc.frag");
 
     COC_SHADER.program = create_shader_program(COC_SHADER.vert_path, COC_SHADER.frag_path);
 
@@ -1051,8 +1051,8 @@ void init_dof_shader()
     sprintf(COC_SHADER.uniforms[5].name, "uMaxBlurRadius");
     COC_SHADER.uniforms[5].location = glGetUniformLocation(COC_SHADER.program, "uMaxBlurRadius");
 
-    sprintf(BOKEH_SHADER.vert_path, "../src/render/postprocess.vert");
-    sprintf(BOKEH_SHADER.frag_path, "../src/render/bokeh.frag");
+    sprintf(BOKEH_SHADER.vert_path, "src/render/postprocess.vert");
+    sprintf(BOKEH_SHADER.frag_path, "src/render/bokeh.frag");
 
     BOKEH_SHADER.program = create_shader_program(BOKEH_SHADER.vert_path, BOKEH_SHADER.frag_path);
 
@@ -1067,8 +1067,8 @@ void init_dof_shader()
 
 
 
-    sprintf(FOCAL_DISTANCE_SHADER.vert_path, "../src/render/focal_distance.comp");
-    FOCAL_DISTANCE_SHADER.program = create_compute_shader("../src/render/focal_distance.comp");
+    sprintf(FOCAL_DISTANCE_SHADER.vert_path, "src/render/focal_distance.comp");
+    FOCAL_DISTANCE_SHADER.program = create_compute_shader("src/render/focal_distance.comp");
 
     sprintf(FOCAL_DISTANCE_SHADER.uniforms[0].name, "gDepth");
     FOCAL_DISTANCE_SHADER.uniforms[0].location = glGetUniformLocation(FOCAL_DISTANCE_SHADER.program, "gDepth");
@@ -1086,8 +1086,8 @@ void init_dof_shader()
 void init_bloom_shader()
 {
 
-    sprintf(BLOOM_SHADER.vert_path, "../src/render/postprocess.vert");
-    sprintf(BLOOM_SHADER.frag_path, "../src/render/bloom.frag");
+    sprintf(BLOOM_SHADER.vert_path, "src/render/postprocess.vert");
+    sprintf(BLOOM_SHADER.frag_path, "src/render/bloom.frag");
 
     BLOOM_SHADER.program = create_shader_program(BLOOM_SHADER.vert_path, BLOOM_SHADER.frag_path);
 
@@ -1095,8 +1095,8 @@ void init_bloom_shader()
     sprintf(BLOOM_SHADER.uniforms[0].name, "uScene");
     BLOOM_SHADER.uniforms[0].location = glGetUniformLocation(BLOOM_SHADER.program, "uScene");
 
-    sprintf(BLOOM_BLUR_SHADER.vert_path, "../src/render/postprocess.vert");
-    sprintf(BLOOM_BLUR_SHADER.frag_path, "../src/render/bloom_blur.frag");
+    sprintf(BLOOM_BLUR_SHADER.vert_path, "src/render/postprocess.vert");
+    sprintf(BLOOM_BLUR_SHADER.frag_path, "src/render/bloom_blur.frag");
 
     BLOOM_BLUR_SHADER.program = create_shader_program(BLOOM_BLUR_SHADER.vert_path, BLOOM_BLUR_SHADER.frag_path);
 
@@ -1107,16 +1107,16 @@ void init_bloom_shader()
     sprintf(BLOOM_BLUR_SHADER.uniforms[2].name, "uTexel");
     BLOOM_BLUR_SHADER.uniforms[2].location = glGetUniformLocation(BLOOM_BLUR_SHADER.program, "uTexel");
 
-    sprintf(BLOOM_DOWNSCALE_SHADER.vert_path, "../src/render/postprocess.vert");
-    sprintf(BLOOM_DOWNSCALE_SHADER.frag_path, "../src/render/bloom_downscale.frag");
+    sprintf(BLOOM_DOWNSCALE_SHADER.vert_path, "src/render/postprocess.vert");
+    sprintf(BLOOM_DOWNSCALE_SHADER.frag_path, "src/render/bloom_downscale.frag");
 
     BLOOM_DOWNSCALE_SHADER.program = create_shader_program(BLOOM_DOWNSCALE_SHADER.vert_path, BLOOM_DOWNSCALE_SHADER.frag_path);
     sprintf(BLOOM_DOWNSCALE_SHADER.uniforms[0].name, "srcTexture");
     BLOOM_DOWNSCALE_SHADER.uniforms[0].location = glGetUniformLocation(BLOOM_DOWNSCALE_SHADER.program, "srcTexture");
 
 
-    sprintf(BLOOM_UPSCALE_SHADER.vert_path, "../src/render/postprocess.vert");
-    sprintf(BLOOM_UPSCALE_SHADER.frag_path, "../src/render/bloom_upscale.frag");
+    sprintf(BLOOM_UPSCALE_SHADER.vert_path, "src/render/postprocess.vert");
+    sprintf(BLOOM_UPSCALE_SHADER.frag_path, "src/render/bloom_upscale.frag");
 
     BLOOM_UPSCALE_SHADER.program = create_shader_program(BLOOM_UPSCALE_SHADER.vert_path, BLOOM_UPSCALE_SHADER.frag_path);
 
@@ -1178,6 +1178,7 @@ void SHADERS_INIT()
     glDeleteShader(INIT_CLUSTER_AABBS_SHADER);
 
     
+    printf("LOADING\n");
     init_dynamic_shader();
     init_shadow_map_shader();
     init_wireframe_shader();
@@ -1188,6 +1189,7 @@ void SHADERS_INIT()
     init_ui_shader();
 
     init_lightmap_bounce_compute_shader();
+    printf("LOADING2\n");
 
     init_sky_shader();
     init_brdf_shader();
@@ -1196,6 +1198,8 @@ void SHADERS_INIT()
     init_ssao_shader();
     init_cull_clusers_compute_shader();
     init_cull_draw_calls_compute_shader();
+
+    printf("LOADING3\n");
     init_SSR_shader();
     init_dof_shader();
     init_bloom_shader();

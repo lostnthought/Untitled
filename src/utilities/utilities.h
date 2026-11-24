@@ -54,12 +54,15 @@ vec3 closest_point_segment(vec3 p, vec3 a, vec3 b);
 
 #define M_TAU (2.0f * M_PI)
 
+// static inline float wrap_angle_pi(float angle) {
+//     angle = fmodf(angle + M_PI, M_TAU);
+//     if (angle < 0.0f) {
+//         angle += M_TAU;
+//     }
+//     return angle - M_PI;
+// }
 static inline float wrap_angle_pi(float angle) {
-    angle = fmodf(angle + M_PI, M_TAU);
-    if (angle < 0.0f) {
-        angle += M_TAU;
-    }
-    return angle - M_PI;
+    return fmaf(-M_TAU, rintf(angle * (1.0f / M_TAU)), angle);
 }
 
 static inline float SDF_circle(vec2 p, vec2 center, float radius) {

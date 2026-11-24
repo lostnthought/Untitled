@@ -407,7 +407,7 @@ static void extract_t60(float * edc_db, AudioProbe * probe, int band, float bin_
  * @param start The first AudioProbe to process.
  * @param count The amount of AudioProbe%s to process.
  */ 
-static void process_probe_chunk(int start, int count);
+void process_probe_chunk(int start, int count);
 
 #define SAMPLE_IDX(i, sh, b) \
     (((i) * SH_MAX * AUDIO_NUM_BANDS) + ((sh) * AUDIO_NUM_BANDS) + (b)) \
@@ -1408,7 +1408,7 @@ static void extract_t60(float * edc_db, AudioProbe * probe, int band, float bin_
 }
 
 
-static void process_probe_chunk(int start, int count)
+void process_probe_chunk(int start, int count)
 {
 
     int MAX_SAMPLES_PER_PROBE = EDITOR_SETTINGS.audio_probe_iterations * EDITOR_SETTINGS.audio_probe_bounces;

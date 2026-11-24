@@ -72,11 +72,6 @@
 #define VIEW_FAR 1000.0 /**<Far plane for player*/
 
 
-/**
- * @brief Required defines for the AudioProbe system.
- * @addtogroup aprobe_group
- * @{
- */
 #define MAX_INTERP_APROBES 4 /**<Max AudioProbe%s that can be sampled at once*/
 #define SAMPLE_RATE 48000 /**<Audio sample rate*/
 
@@ -99,7 +94,6 @@
  * @brief Audio frequencies for each band for audio probe baking.
  */
 const static float AUDIO_BAND_FREQ[] = {125.0f, 250.0f, 500.0f, 1000.0f, 2000.0f, 4000.0f};  
-/** @} */
 
 
 

@@ -532,11 +532,11 @@ int main(int argc, char *argv[]) {
 
     running = 1;
 
-    load_gltf("../engine-assets/assets/apt.gltf");
+    load_gltf("engine-assets/assets/apt.gltf");
 
     VertexLayout * vl = CAST_VEC(GLOBALS.vertex_layouts, VertexLayout);
 
-    AssetInstance * ai1 = init_new_asset_instance("../engine-assets/assets/apt.gltf", (vec3){0, 0, 0}, (vec4){0,0,0,1}, (vec3){1,1,1});
+    AssetInstance * ai1 = init_new_asset_instance("engine-assets/assets/apt.gltf", (vec3){0, 0, 0}, (vec4){0,0,0,1}, (vec3){1,1,1});
 
     init_scene_bvh();
 
@@ -646,7 +646,6 @@ int main(int argc, char *argv[]) {
     
     while (running)
     {
-        
         double render_dt = 1.0 / EDITOR_SETTINGS.render_framerate_target;
         Timer master_timer, cam_bvh_timer, pc_timer, render_timer;
         start_timer(&master_timer);
@@ -662,9 +661,6 @@ int main(int argc, char *argv[]) {
         physics_accumulator += frame_time;
         time_since_last_render += frame_time;
         
-        bool updated_editor_menu = false;
-
-
         while (physics_accumulator >= physics_dt)
         {
 
@@ -709,7 +705,7 @@ int main(int argc, char *argv[]) {
             physics_accumulator -= physics_dt;
             
         
-            updated_editor_menu = true;
+            // updated_editor_menu = true;
         }
 
         if (time_since_last_render >= render_dt)
@@ -743,17 +739,17 @@ int main(int argc, char *argv[]) {
             GLuint64 query_s[PQUERY_MAX];
             GLint available = 0;
             
-            // query_s[PQUERY_SM] = retrieve_gl_query(sm_queries[oldest_frame]);
-            // query_s[PQUERY_CULL] = retrieve_gl_query(cull_queries[oldest_frame]);
-            // query_s[PQUERY_MAIN] = retrieve_gl_query(main_queries[oldest_frame]);
-            // query_s[PQUERY_PL] = retrieve_gl_query(pl_queries[oldest_frame]);
-            // query_s[PQUERY_GBUFFER] = retrieve_gl_query(gbuffer_queries[oldest_frame]);
-            // query_s[PQUERY_DOF] = retrieve_gl_query(dof_queries[oldest_frame]);
-            // query_s[PQUERY_SSAO] = retrieve_gl_query(ssao_queries[oldest_frame]);
-            // query_s[PQUERY_TAA] = retrieve_gl_query(taa_queries[oldest_frame]);
-            // query_s[PQUERY_SSR] = retrieve_gl_query(ssr_queries[oldest_frame]);
-            // query_s[PQUERY_BLOOM] = retrieve_gl_query(bloom_queries[oldest_frame]);
-            // query_s[PQUERY_RENDER] = retrieve_gl_query(render_queries[oldest_frame]);
+            query_s[PQUERY_SM] = retrieve_gl_query(sm_queries[oldest_frame]);
+            query_s[PQUERY_CULL] = retrieve_gl_query(cull_queries[oldest_frame]);
+            query_s[PQUERY_MAIN] = retrieve_gl_query(main_queries[oldest_frame]);
+            query_s[PQUERY_PL] = retrieve_gl_query(pl_queries[oldest_frame]);
+            query_s[PQUERY_GBUFFER] = retrieve_gl_query(gbuffer_queries[oldest_frame]);
+            query_s[PQUERY_DOF] = retrieve_gl_query(dof_queries[oldest_frame]);
+            query_s[PQUERY_SSAO] = retrieve_gl_query(ssao_queries[oldest_frame]);
+            query_s[PQUERY_TAA] = retrieve_gl_query(taa_queries[oldest_frame]);
+            query_s[PQUERY_SSR] = retrieve_gl_query(ssr_queries[oldest_frame]);
+            query_s[PQUERY_BLOOM] = retrieve_gl_query(bloom_queries[oldest_frame]);
+            query_s[PQUERY_RENDER] = retrieve_gl_query(render_queries[oldest_frame]);
 
 
             update_performance_overlay(query_s);

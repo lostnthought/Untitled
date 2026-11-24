@@ -1121,7 +1121,7 @@ bool init_globals()
     
 
 
-    Font * font = read_json_msdf("../engine-assets/fonts/MxPlus_IBM_VGA_8x16.json", "../engine-assets/fonts/MyFont.png");
+    Font * font = read_json_msdf("engine-assets/fonts/MxPlus_IBM_VGA_8x16.json", "engine-assets/fonts/MyFont.png");
     if (font)
     {
         
@@ -3056,9 +3056,9 @@ bool
     glVertexAttribIPointer(1, 1, GL_UNSIGNED_INT, sizeof(uint32_t), (void *)(uintptr_t)(0));
     glVertexAttribDivisor(1, 1);
     
-    COLOR_GRADE_LUT = load_3d_lut("../engine-assets/LUTs/main_LUT.cube");
+    COLOR_GRADE_LUT = load_3d_lut("engine-assets/LUTs/main_LUT.cube");
 
-    SKYBOX = load_cubemap("../engine-assets/cubemap3");
+    SKYBOX = load_cubemap("engine-assets/cubemap3");
     glGenVertexArrays(1, &SKY_VAO);
     glBindVertexArray(SKY_VAO);
     glGenBuffers(1, &SKY_VBO);
