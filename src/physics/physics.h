@@ -33,6 +33,7 @@ void init_PC(int mesh_node, PhysicsComponent * pc, AABB ai_aabb, CollisionType c
  * & \quad p = \text{Position} \\\\
  * & \quad r = \text{Rotation} \\\\
  * & \quad s = \text{Scale} \\\\
+ * & \quad c = \text{Center of Mass} \\\\
  * & \quad \mathit{IIA, IIW} = \text{Inverse Inertia} \\\\
  * & \quad M = \text{Transformation} \\\\
  * & \text{Let } C = \text{ all valid %PhysicsComponents and } B = \text{ all valid %Manifolds} \\\\

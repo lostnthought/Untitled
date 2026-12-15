@@ -9,6 +9,22 @@
 
 #include "core/engine_types.h"
 
+/**
+ * @brief ReflectionProb%es used for parallax corrected cubemaps.
+ * @remark Located in Globals.scene_data.reflection_probes
+ * @see ::GLOBALS
+ * @see ::RPROBE_CUBE_MAP_ARRAY
+ * @see ::RPROBE_UBO
+ */
+typedef struct ReflectionProbe
+{
+
+    AABB aabb; /**<Bounding box of area.*/
+    vec3 fade_margin; /**<The margin to fade between this probe and another.*/
+    vec3 capture_pos; /**<The position to capture the cubemap from.*/
+    int cubemap_idx; /**<Which cubemap this is linked to.*/
+    
+} ReflectionProbe;
 
 /**
  * @brief Bakes ReflectionProbe%s for the entire scene onto cubemaps on ::RPROBE_CUBE_MAP_ARRAY.

@@ -7,7 +7,7 @@
 #include "core/camera.h"
 
 #include "utilities/mathf.h"
-#include "mesh.h"
+
 #include "utilities/types.h"
 #include "utilities/utilities.h"
 #include <math.h>
@@ -49,7 +49,6 @@ static bool BVH_slab_test_aabb(RayHit * hit, AABB aabb, vec3 origin, vec3 inv_di
  * @param check_normal If it should cull backfaces.
  */
 static void ray_traverse_mesh_bvh(Mesh * m, MeshNode * mn, BVHNode * nodes, vec3 inv_pos, vec3 mod_dir, vec3 inv_dir, RayHit * hit, bool check_normal);
-
 /**
  * @brief Traverses a SceneData%'s MeshNode BVH.
  * @param sd The SceneData to process.
@@ -409,7 +408,7 @@ static void ray_traverse_scene_bvh(SceneData * sd, BVHNode * nodes, vec3 origin,
                 {
                     vec3 intersection;
                     AABB a = transform_aabb_by_model_matrix(m->aabb, mn->global_matrix);
-                    aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &a, (vec3){0,0,0});
+                    aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &a);
                     for (int j = 0; j < 24; j++)
                     {
                         DEBUG_LINES[DEBUG_LINE_COUNT + j].color = (vec3){0,1,0};
@@ -489,7 +488,7 @@ static void process_collision_node(Mesh * m, MeshNode * mn, BVHNode * node, vec3
 
         tris++;
         CollisionPoints pt;
-        if (collision(proposed, (vec3[]){A, B, C}, nr, &pt))
+        if (collision(proposed, (vec3[]){A, B, C}, &pt))
         {
             if (pt.d > p->d)
             {
@@ -1158,7 +1157,8 @@ static bool subdivide_mesh_tri_bvh(Mesh * mesh, int pidx, int depth, int axes_tr
     bool can_split = (right_child.count > split_margin || left_count > split_margin);
     bool can_leaf = !(right_child.count > split_margin || left_count > split_margin) || axes_tried == 2;
     bool did_split = (left_count == 0 || right_child.count == 0);
-    if (!can_split || axes_tried == 2)
+    // if (!can_split || axes_tried == 2)
+    if (did_split)
     {
         parent = &nodes[pidx];
         MeshFace * faces = CAST_VEC(mesh->tris, MeshFace);
@@ -1185,13 +1185,13 @@ static bool subdivide_mesh_tri_bvh(Mesh * mesh, int pidx, int depth, int axes_tr
         
         return false;
     }
-    else if (did_split)
-    {
+    // else if (did_split)
+    // {
 
-        bool divided = subdivide_mesh_tri_bvh(mesh, mesh->nodes.count-1, depth, axes_tried+1);
+    //     bool divided = subdivide_mesh_tri_bvh(mesh, mesh->nodes.count-1, depth, axes_tried+1);
         
-        return true;
-    }
+    //     return true;
+    // }
 
     parent = &nodes[pidx];
     

@@ -3,7 +3,6 @@
 
 #include "utilities/engine_utilities.h"
 #include "utilities/utilities.h"
-#include "entity.h"
 
 void ESTATE_chair_interact(void * data)
 {
@@ -19,12 +18,13 @@ void ESTATE_chair_interact(void * data)
 }
 
 
-void ESTATE_chair_combat(void * data)
-{
+// void ESTATE_chair_combat(void * data)
+// {
 
-    Entity * ent = (Entity*)data;
+//     Entity * ent = (Entity*)data;
 
     
-}
+// }
+
 
 

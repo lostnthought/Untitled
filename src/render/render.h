@@ -27,10 +27,9 @@ void bind_render_ssbos();
  * @brief Transfers an AABB to DebufVertex for a wireframe (GL_LINES).
  * @param out The outgoing vertices.
  * @param aabb The input AABB.
- * @param offset The offset in world space.
  * @todo Make a matrix transform instead of an offset. Or instance the AABBs and transform on the GPU.
  */
-void aabb_to_vertices(DebugVertex * out, AABB * aabb, vec3 offset);
+void aabb_to_vertices(DebugVertex * out, AABB * aabb);
 
 /**
  * @brief Adds Mesh AABB%s for each MeshNode child recursively to ::DEBUG_LINES.

@@ -5,7 +5,6 @@
 #include <SDL2/SDL_video.h>
 #include "SDL2/SDL_atomic.h"
 #include "SDL2/SDL_mutex.h"
-#include "SDL2/SDL_opengl.h"
 #include "editor/editor.h"
 #include "fftw3.h"
 #include "utilities/mathf.h"
@@ -17,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <light/lightmap.h>
 #include "init.h"
 #include "core/mesh.h"
 #include "render/render.h"
@@ -60,7 +60,6 @@ Material * init_new_material(const char * filename)
     mat->alpha_mode = 0;
     mat->double_sided = 0;
     mat->ao_strength = 1.0;
-    char *str = NULL;
     strncpy(mat->name, filename, 126);
     mat->name[127] = '\0';
     return mat;
@@ -82,7 +81,7 @@ void init_mesh(Mesh * mesh)
     init_vector(&hull->vertices, 0, sizeof(vec3));
 
     Point * pts = CAST_VEC(mesh->vertices, Point);
-    for (int i = 0; i < mesh->vertices.count; i++)
+    for (size_t i = 0; i < mesh->vertices.count; i++)
     {
         vec3 * p = vector_expand(&hull->vertices, 1);
         *p = pts[i].pos;
@@ -92,7 +91,7 @@ void init_mesh(Mesh * mesh)
     init_vector(&hull->faces, 0, sizeof(MeshFace));
     MeshFace * ts = CAST_VEC(mesh->tris, MeshFace);
 
-    for (int i = 0; i < mesh->tris.count; i++)
+    for (size_t i = 0; i < mesh->tris.count; i++)
     {
         MeshFace * p = vector_expand(&hull->faces, 1);
         *p = ts[i];
@@ -154,7 +153,7 @@ MeshNode * find_free_mn()
 {
     
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
-    for (int i = 0; i < GLOBALS.mesh_nodes.capacity; i++)
+    for (size_t i = 0; i < GLOBALS.mesh_nodes.capacity; i++)
     {
         
         MeshNode * mn = &mns[i];
@@ -169,7 +168,7 @@ MeshNode * find_free_mn()
     size_t count_before = GLOBALS.mesh_nodes.capacity;
     MeshNode * mn = vector_expand(&GLOBALS.mesh_nodes, 1);
     mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
-    for (int i = count_before; i < GLOBALS.mesh_nodes.capacity; i++)
+    for (size_t i = count_before; i < GLOBALS.mesh_nodes.capacity; i++)
     {
         mns[i].free = true;
         mns[i].id = i;
@@ -183,7 +182,7 @@ MeshNode * find_free_mn()
 void * find_free_in_vector(Vector * v, size_t byte_size, size_t free_byte_offset, size_t id_byte_offset)
 {
     uint8_t * p = v->buffer;
-    for (int i = 0; i < v->capacity; i++)
+    for (size_t i = 0; i < v->capacity; i++)
     {
         
         uint8_t * pt = p + byte_size * i;
@@ -200,7 +199,7 @@ void * find_free_in_vector(Vector * v, size_t byte_size, size_t free_byte_offset
     void * mn = vector_expand(v, 1);
     
     p = v->buffer;
-    for (int i = count_before; i < v->capacity; i++)
+    for (size_t i = count_before; i < v->capacity; i++)
     {
         uint8_t * pt = p + byte_size * i;
         bool * f = (bool*)(pt + free_byte_offset);
@@ -221,7 +220,7 @@ Asset * retrieve_asset_by_name(const char * asset_name)
 {
     Asset * assets = CAST_VEC(GLOBALS.assets, Asset);
     int aidx = -1;
-    for (int i = 0; i < GLOBALS.assets.count; i++)
+    for (size_t i = 0; i < GLOBALS.assets.count; i++)
     {
         Asset * a = &assets[i];
         if (strncmp(a->path, asset_name, 127) == 0)
@@ -243,7 +242,7 @@ Mesh * retrieve_mesh_by_name(const char * asset_name, const char * mesh_name)
 {
     Asset * assets = CAST_VEC(GLOBALS.assets, Asset);
     int aidx = -1;
-    for (int i = 0; i < GLOBALS.assets.count; i++)
+    for (size_t i = 0; i < GLOBALS.assets.count; i++)
     {
         Asset * a = &assets[i];
         if (strncmp(a->path, asset_name, 127) == 0)
@@ -263,7 +262,7 @@ Mesh * retrieve_mesh_by_name(const char * asset_name, const char * mesh_name)
     int * mesh_indices = CAST_VEC(asset->mesh_indices, int);
     Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
     int idx = -1;
-    for (int i = 0; i < asset->mesh_indices.count; i++)
+    for (size_t i = 0; i < asset->mesh_indices.count; i++)
     {
 
         Mesh * mesh = &meshes[mesh_indices[i]];
@@ -303,11 +302,9 @@ void set_mn_components_to_children(MeshNode * mns, MeshNode * mn, MeshNode * par
 
 AssetInstance * init_new_asset_instance(const char * asset_name, vec3 tr, vec4 rot, vec3 scale)
 {
-    Asset * assets = CAST_VEC(GLOBALS.assets, Asset);
     
     Asset * asset = retrieve_asset_by_name(asset_name);
     if (!asset) return NULL;
-    mat4 mat = compose_trs_from_vectors(tr, rot, scale);
 
     AssetInstance * instance = NULL;
     
@@ -333,7 +330,7 @@ AssetInstance * init_new_asset_instance(const char * asset_name, vec3 tr, vec4 r
     instance->scale = scale;
     instance->model = compose_trs_from_vectors(tr, rot, scale);
     
-    for (int i = 0; i < asset->node_count; i++)
+    for (size_t i = 0; i < asset->node_count; i++)
     {
         
         MeshNode * mn = find_free_in_vector(&GLOBALS.mesh_nodes, sizeof(MeshNode), offsetof(MeshNode, free), offsetof(MeshNode, id));
@@ -361,14 +358,13 @@ AssetInstance * init_new_asset_instance(const char * asset_name, vec3 tr, vec4 r
         
     }
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
-    for (int i = 0; i < asset->node_count; i++)
+    for (size_t i = 0; i < asset->node_count; i++)
     {
 
         MeshNode * mn = &mns[instance->node_indices[i]];
-        Entity * ent = NULL;
         if (mn->physics_mode >= 1)
         {
-            ent = create_entity(instance, mn->id, true, false);
+            create_entity(instance, mn->id, true, false);
         }
         if (mn->parent != -1)
         {
@@ -388,7 +384,7 @@ AssetInstance * init_new_asset_instance(const char * asset_name, vec3 tr, vec4 r
     
     instance->skin_indices = malloc(sizeof(size_t) * instance->skin_count);
 
-    for (int i = 0; i < asset->skin_count; i++)
+    for (size_t i = 0; i < asset->skin_count; i++)
     {
         GLTFSkin * skin = find_free_in_vector(&GLOBALS.skins, sizeof(GLTFSkin), offsetof(GLTFSkin, free), offsetof(GLTFSkin, id));
         size_t skin_index = skin->id;
@@ -421,7 +417,7 @@ void destroy_asset_instance(uint32_t id)
     AssetInstance * a = &ASSET_INSTANCES[id];
     
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
-    for (int i = 0; i < a->node_count; i++)
+    for (size_t i = 0; i < a->node_count; i++)
     {
 
         MeshNode * mn = &mns[a->node_indices[i]];
@@ -430,7 +426,7 @@ void destroy_asset_instance(uint32_t id)
     }
    
     GLTFSkin * skins = CAST_VEC(GLOBALS.skins, GLTFSkin);
-    for (int i = 0; i < a->skin_count; i++)
+    for (size_t i = 0; i < a->skin_count; i++)
     {
 
         GLTFSkin * s = &skins[a->skin_indices[i]];
@@ -600,7 +596,7 @@ void GPU_unwrap_mesh_to_buffers(Mesh * m, Vector * vertices, Vector * tris, Vect
     MeshFace * mfs = CAST_VEC(m->tris, MeshFace);
     BVHNode * bvh_nodes = CAST_VEC(m->nodes, BVHNode);
     
-    for (int i = 0; i < m->vertices.count; i++)
+    for (size_t i = 0; i < m->vertices.count; i++)
     {
 
         Point * pt = &pts[i];
@@ -611,7 +607,7 @@ void GPU_unwrap_mesh_to_buffers(Mesh * m, Vector * vertices, Vector * tris, Vect
         
     }
 
-    for (int i = 0; i < m->tris.count; i++)
+    for (size_t i = 0; i < m->tris.count; i++)
     {
         MeshFace * mf = &mfs[m->bvh_indices[i]];
         TriGPU * t = &ts[i];
@@ -635,7 +631,7 @@ void GPU_unwrap_mesh_to_buffers(Mesh * m, Vector * vertices, Vector * tris, Vect
         
     }
     
-    for (int i = 0; i < m->nodes.count; i++)
+    for (size_t i = 0; i < m->nodes.count; i++)
     {
 
         BVHNode * node = &bvh_nodes[i];
@@ -727,7 +723,7 @@ void GPU_upload_scene_data()
     
     BVHNode * scene_nodes = CAST_VEC(GLOBALS.scene_data.bvh_nodes, BVHNode);
     BVHNodeGPU * snodes = calloc(GLOBALS.scene_data.bvh_nodes.count, sizeof(BVHNodeGPU));
-    for (int i = 0; i < GLOBALS.scene_data.bvh_nodes.count; i++)
+    for (size_t i = 0; i < GLOBALS.scene_data.bvh_nodes.count; i++)
     {
 
         BVHNode * node = &scene_nodes[i];
@@ -1412,9 +1408,7 @@ static void convolver_node_process_pcm_frames(ma_node* pNode, const float** ppFr
     ConvolverNode * node = (ConvolverNode *)pNode;
     
     const float* pFramesIn_0 = ppFramesIn[0]; 
-    const float* pFramesIn_1 = ppFramesIn[1]; 
     float* pFramesOut_0 = ppFramesOut[0];     
-    int frame_count = *pFrameCountOut;
 
     PartitionTable * front = NULL;
     bool crossfade_initialized = false;
@@ -1751,8 +1745,8 @@ void allocate_main_fbo()
             GL_RGBA16F,
             GL_RGBA,
             GL_FLOAT,
-            GL_LINEAR,
-            GL_LINEAR,
+            GL_NEAREST,
+            GL_NEAREST,
             GL_CLAMP_TO_EDGE,
             GL_CLAMP_TO_EDGE,
             0,
@@ -3056,7 +3050,7 @@ bool
     glVertexAttribIPointer(1, 1, GL_UNSIGNED_INT, sizeof(uint32_t), (void *)(uintptr_t)(0));
     glVertexAttribDivisor(1, 1);
     
-    COLOR_GRADE_LUT = load_3d_lut("engine-assets/LUTs/main_LUT.cube");
+    COLOR_GRADE_LUT = load_3d_lut("engine-assets/LUTs/grade0_1.rp200.cube");
 
     SKYBOX = load_cubemap("engine-assets/cubemap3");
     glGenVertexArrays(1, &SKY_VAO);

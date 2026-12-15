@@ -6,8 +6,8 @@
 #ifndef UI_H
 #define UI_H
 
+#include "SDL2/SDL_events.h"
 #include "utilities/utilities.h"
-#include "SDL2/SDL.h"
 
 /**
  * @addtogroup ui_group 
@@ -167,7 +167,7 @@ typedef enum Justify
 /**
  * @brief The names of Justify for the Editor UI.
  */
-static const char * JUSTIFY_NAMES[] =
+static const char * const JUSTIFY_NAMES[] =
 {
     "JUSTIFY_CENTER",
     "JUSTIFY_LEFT",
@@ -208,7 +208,7 @@ typedef enum UIInteractableType
 /**
  * @brief UIElement interactable names for the union that describe unique functions.
  */
-static const char * UI_INTERACTABLE_NAMES[] =
+static const char * const UI_INTERACTABLE_NAMES[] =
 {
     "UI_INTERACTABLE_NONE",
     "UI_INTERACTABLE_SLIDER",
@@ -576,7 +576,7 @@ typedef struct UIMenu
  * @{
  */
 
-static UICallback DEFAULT_CALLBACK =
+static const UICallback DEFAULT_CALLBACK =
 {
     .id = "empty",
     .action_fn = NULL,
@@ -590,7 +590,7 @@ static UICallback DEFAULT_CALLBACK =
     .one_shot = false
 };
 
-static UIElement DEFAULT_UI_ELEMENT=
+static const UIElement DEFAULT_UI_ELEMENT=
 {
     .free = 0,
     .color = (vec4){0,0,1,1},
@@ -617,7 +617,7 @@ static UIElement DEFAULT_UI_ELEMENT=
     .interactable = UI_INTERACTABLE_NONE
 };
 
-static UISlider DEFAULT_SLIDER =
+static const UISlider DEFAULT_SLIDER =
 {
 
     .container = -1,
@@ -629,7 +629,7 @@ static UISlider DEFAULT_SLIDER =
     
 };
 
-static UILabel DEFAULT_LABEL =
+static const UILabel DEFAULT_LABEL =
 {
 
     .box = -1,
@@ -639,7 +639,7 @@ static UILabel DEFAULT_LABEL =
 };
 
 
-static UIContainer DEFAULT_UI_CONTAINER =
+static const UIContainer DEFAULT_UI_CONTAINER =
 {
     .free = 0,
     .uID = -1,
@@ -658,7 +658,7 @@ static UIContainer DEFAULT_UI_CONTAINER =
     .id = "default"
 };
 
-static TextBox DEFAULT_TEXT_BOX =
+static const TextBox DEFAULT_TEXT_BOX =
 {
     .free = 0,
     .color = (vec4){1,1,1,1},
@@ -763,6 +763,7 @@ void delete_ui_container(UIElement * el);
  * @param mouse_x Current mouse x.
  * @param mouse_y Current mouse y.
  */
+ typedef union SDL_Event SDL_Event;
 void handle_ui_event(SDL_Event event, int mouse_x, int mouse_y);
 
 /**
@@ -904,7 +905,7 @@ static inline UIMenu * create_menu() {
  */
 static inline bool container_is_valid(int container, int menu)
 {
-    if (menu < 0 || menu >= MENUS.count) return false;
+    if (menu < 0 || menu >= (int)MENUS.count) return false;
 
     UIMenu * ms = CAST_VEC(MENUS, UIMenu);
     UIMenu * m = &ms[menu];

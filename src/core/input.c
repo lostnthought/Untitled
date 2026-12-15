@@ -16,6 +16,7 @@
 #include "core/camera.h"
 #include "audio/audio.h"
 #include "editor/editor.h"
+#include <light/lightmap.h>
 
 #include "load/load.h"
 #include "ui/ui.h"

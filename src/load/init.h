@@ -7,6 +7,7 @@
 #define INIT_H
 #include <SDL2/SDL.h>
 #include <GL/glew.h>
+#include "audio/audio_ir.h"
 #include "core/engine_types.h"
 #include <stdbool.h>
 
@@ -82,6 +83,7 @@ extern EPAWorkspace * EW[8];
  */
 extern SDL_AudioDeviceID SDL_AUDIO_DEVICE;
 extern ma_engine AUDIO_ENGINE;
+struct AudioScratchBuffers;
 extern AudioScratchBuffers AUDIO_SCRATCH;
 extern float * STATIC_HRTF_LEFT[SH_MAX];
 extern float * STATIC_HRTF_RIGHT[SH_MAX];
@@ -453,7 +455,7 @@ extern AnimationComponent ANIMATION_COMPONENTS[MAX_ANIMATION_COMPONENTS];
 /** @} */
 
 
-static Light default_light =
+static const Light default_light =
 {
     .light_type = POINT_LIGHT,
     .cone_angle = 0,

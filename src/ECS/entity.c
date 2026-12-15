@@ -2,12 +2,9 @@
 #include "ECS/entity.h"
 #include "core/engine_types.h"
 #include "physics/physics.h"
-#include "utilities/types.h"
 #include "load/init.h"
 #include <stdio.h>
-#include "utilities/mathf.h"
 #include "utilities/utilities.h"
-#include "core/mesh.h"
 #include "ECS/entity_states.h"
 
 

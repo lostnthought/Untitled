@@ -72,7 +72,7 @@ static void clean_up_hull(Vector * in_vertices, Vector * in_faces);
 static void check_face_visibility(vec3 p, Vector vertices, Vector hull_faces, Vector hull_indices, Vector * visible_faces_indices);
 
 static void check_horizon_edges(MeshFace * face, Vector vertices, Vector * edges, Vector * counts);
-static void add_horizon_face_to_hull_faces(size_t p_idx, HorizonEdge e, Vector vertices, vec3 center, Vector * hull_faces, Vector * hull_indices, bool epa);
+static void add_horizon_face_to_hull_faces(size_t p_idx, HorizonEdge e, Vector vertices, vec3 center, Vector * hull_faces, Vector * hull_indices);
 static int pick_lowest_point(ConvexHull * hull);
 static bool setup_initial_hull_points(ConvexHull * hull);
 
@@ -108,10 +108,9 @@ void build_adjacency_map(Mesh * mesh)
     }
     MeshFace * fs = CAST_VEC(mesh->tris, MeshFace);
     Point * pts = CAST_VEC(mesh->vertices, Point);
-    WeldedVertexKey * keys = NULL;
     size_t * index_map = NULL;
     index_map = calloc(mesh->vertices.count, sizeof(size_t));
-    for (int i = 0; i < mesh->vertices.count; i++)
+    for (size_t i = 0; i < mesh->vertices.count; i++)
     {
         WeldedVertexKey key = get_welded_key(pts[i].pos, 0.0001f);
         WeldedEntry * entry = NULL;
@@ -132,7 +131,7 @@ void build_adjacency_map(Mesh * mesh)
             HASH_ADD(hh, welded_table, key, sizeof(WeldedVertexKey), z); 
         }
     }
-    for (int i = 0; i < mesh->tris.count; i++)
+    for (size_t i = 0; i < mesh->tris.count; i++)
     {
 
         MeshFace * f = &fs[i];
@@ -177,7 +176,7 @@ void build_adjacency_map(Mesh * mesh)
         
     }
 
-    for (int i = 0; i < mesh->tris.count; i++)
+    for (size_t i = 0; i < mesh->tris.count; i++)
     {
         
         init_vector(&mesh->tri_adjacency[i].adjacent_indices, 0, sizeof(size_t));
@@ -191,11 +190,10 @@ void build_adjacency_map(Mesh * mesh)
 
 
         size_t * tri_indices = CAST_VEC(s->tris, size_t);
-        for (int i = 0; i < s->tris.count; i++)
+        for (size_t i = 0; i < s->tris.count; i++)
         {
             
-            MeshFace * mf = &fs[tri_indices[i]];
-            for (int j = 0; j < s->tris.count; j++)
+            for (size_t j = 0; j < s->tris.count; j++)
             {
 
                 if (i == j || tri_indices[i] == tri_indices[j])
@@ -230,7 +228,7 @@ int find_mn_by_name(char name[256])
 {
 
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
-    for (int i = 0; i < GLOBALS.mesh_nodes.count; i++)
+    for (size_t i = 0; i < GLOBALS.mesh_nodes.count; i++)
     {
         MeshNode * mn = &mns[i];
         if (mn->free) continue;
@@ -254,7 +252,7 @@ void deduplicate(Vector * in_verts, Vector * faces)
     init_vector(&out_verts, 0, sizeof(vec3));
 
 
-    for (int i = 0; i < faces->count; i++)
+    for (size_t i = 0; i < faces->count; i++)
     {
         for (int j = 0; j < 3; j++)
         {
@@ -264,7 +262,7 @@ void deduplicate(Vector * in_verts, Vector * faces)
             bool unique = true;
 
             vec3 * verts = CAST_VEC(out_verts, vec3);
-            for (int k = 0; k < out_verts.count; k++)
+            for (size_t k = 0; k < out_verts.count; k++)
             {
                 vec3 v = verts[k];
                 if (vec3_equal(pt, v, 0.01f))
@@ -303,7 +301,7 @@ static void clean_up_hull(Vector * in_vertices, Vector * in_faces)
     init_vector(&new_points, 0, sizeof(vec3));
     MeshFace * faces = CAST_VEC(*in_faces, MeshFace);
     vec3 * old_vertices = CAST_VEC(*in_vertices, vec3);
-    for (int i = 0; i < in_faces->count; i++)
+    for (size_t i = 0; i < in_faces->count; i++)
     {
         MeshFace * face = &faces[i];
         for (int j = 0; j < 3; j++)
@@ -312,7 +310,7 @@ static void clean_up_hull(Vector * in_vertices, Vector * in_faces)
 
             bool is_new = true;
 
-            for (int k = 0; k < new_points.count; k++)
+            for (size_t k = 0; k < new_points.count; k++)
             {
                 vec3 * np = CAST_VEC(new_points, vec3);
                 if (vec3_equal(p, np[k], 0.01f))
@@ -351,7 +349,7 @@ static void check_face_visibility(vec3 p, Vector vertices, Vector hull_faces, Ve
     MeshFace * faces = CAST_VEC(hull_faces, MeshFace);
     int * indices = CAST_VEC(hull_indices, int);
     vec3 * points = CAST_VEC(vertices, vec3);
-    for (int f = 0; f < hull_indices.count; f++)
+    for (size_t f = 0; f < hull_indices.count; f++)
     {
 
         MeshFace * face = &faces[indices[f]];
@@ -383,7 +381,7 @@ static void check_horizon_edges(MeshFace * face, Vector vertices, Vector * edges
         vec3 b = points[face->indices[(i+1) % 3]];
         bool found = false;
 
-        for (int h = 0; h < edges->count; h++)
+        for (size_t h = 0; h < edges->count; h++)
         {
 
             HorizonEdge * edge = &horizon_edges[h];
@@ -391,7 +389,7 @@ static void check_horizon_edges(MeshFace * face, Vector vertices, Vector * edges
             vec3 b0 = points[edge->ab[1]];
 
             // It may be correct to only check the opposite orientation (a == b, b == a)
-            if ((vec3_equal(a0, a, eps) && vec3_equal(b0, b, eps) ||
+            if (((vec3_equal(a0, a, eps) && vec3_equal(b0, b, eps)) ||
                 (vec3_equal(b0, a, eps) && vec3_equal(a0, b, eps))))
             {
                 horizon_counts[h]++;
@@ -412,7 +410,7 @@ static void check_horizon_edges(MeshFace * face, Vector vertices, Vector * edges
 
 
 
-static void add_horizon_face_to_hull_faces(size_t p_idx, HorizonEdge e, Vector vertices, vec3 center, Vector * hull_faces, Vector * hull_indices, bool epa)
+static void add_horizon_face_to_hull_faces(size_t p_idx, HorizonEdge e, Vector vertices, vec3 center, Vector * hull_faces, Vector * hull_indices)
 {
     
     vec3 * points = CAST_VEC(vertices, vec3);
@@ -440,58 +438,61 @@ static void add_horizon_face_to_hull_faces(size_t p_idx, HorizonEdge e, Vector v
 }
 
 
-static void expand_hull
-    (
-        vec3 p,
-        int index,
-        Vector * vertices,
-        Vector * hull_faces,
-        Vector * hull_indices,
-        Vector * horizon_edges,
-        Vector * horizon_counts,
-        Vector * visible_faces_indices,
-        vec3 centroid
-    )
-{
+/**
+ * @todo We should be using this function. Instead we do it inline.
+ */
+// static void expand_hull
+//     (
+//         vec3 p,
+//         int index,
+//         Vector * vertices,
+//         Vector * hull_faces,
+//         Vector * hull_indices,
+//         Vector * horizon_edges,
+//         Vector * horizon_counts,
+//         Vector * visible_faces_indices,
+//         vec3 centroid
+//     )
+// {
 
-    MeshFace * faces = CAST_VEC(*hull_faces, MeshFace);
-    int * indices = CAST_VEC(*hull_indices, int);
+//     MeshFace * faces = CAST_VEC(*hull_faces, MeshFace);
+//     int * indices = CAST_VEC(*hull_indices, int);
 
-    check_face_visibility(p, *vertices, *hull_faces, *hull_indices, visible_faces_indices);
+//     check_face_visibility(p, *vertices, *hull_faces, *hull_indices, visible_faces_indices);
 
-    if (visible_faces_indices->count <= 0) return;
-    int * visible_indices = CAST_VEC(*visible_faces_indices, int);
-    for (int f = 0; f < visible_faces_indices->count; f++)
-    {
-        MeshFace * face = &faces[indices[visible_indices[f]]];
-        check_horizon_edges(face, *vertices, horizon_edges, horizon_counts);
-    }
+//     if (visible_faces_indices->count <= 0) return;
+//     int * visible_indices = CAST_VEC(*visible_faces_indices, int);
+//     for (size_t f = 0; f < visible_faces_indices->count; f++)
+//     {
+//         MeshFace * face = &faces[indices[visible_indices[f]]];
+//         check_horizon_edges(face, *vertices, horizon_edges, horizon_counts);
+//     }
 
-    // delete visible faces from master list
-    int * counts = CAST_VEC(*horizon_counts, int);
+//     // delete visible faces from master list
+//     int * counts = CAST_VEC(*horizon_counts, int);
             
-    for (int f = 0; f < visible_faces_indices->count; f++)
-    {
-        REMOVE_FROM_VEC(hull_indices, visible_indices[f] - f, int);
-    }
+//     for (size_t f = 0; f < visible_faces_indices->count; f++)
+//     {
+//         REMOVE_FROM_VEC(hull_indices, visible_indices[f] - f, int);
+//     }
 
-    HorizonEdge * edges = CAST_VEC(*horizon_edges, HorizonEdge);
-    for (int h = 0; h < horizon_edges->count; h++)
-    {
-        HorizonEdge * edge = &edges[h];
-        if (counts[h] == 1)
-        {
-            // connect p to horizon edges
-            add_horizon_face_to_hull_faces(index, *edge, *vertices, centroid, hull_faces, hull_indices, true);
+//     HorizonEdge * edges = CAST_VEC(*horizon_edges, HorizonEdge);
+//     for (size_t h = 0; h < horizon_edges->count; h++)
+//     {
+//         HorizonEdge * edge = &edges[h];
+//         if (counts[h] == 1)
+//         {
+//             // connect p to horizon edges
+//             add_horizon_face_to_hull_faces(index, *edge, *vertices, centroid, hull_faces, hull_indices);
 
-        }
-    }
+//         }
+//     }
     
-    visible_faces_indices->count = 0;
-    horizon_edges->count = 0;
-    horizon_counts->count = 0;
+//     visible_faces_indices->count = 0;
+//     horizon_edges->count = 0;
+//     horizon_counts->count = 0;
     
-}
+// }
 
 
 
@@ -563,7 +564,7 @@ static int pick_lowest_point(ConvexHull * hull)
     {
         case X:
             {
-                for (int i = 0; i < hull->vertices.count; i++)
+                for (size_t i = 0; i < hull->vertices.count; i++)
                 {
                     if (points[i].x < lowest) {
                         lowest = points[i].x;
@@ -573,7 +574,7 @@ static int pick_lowest_point(ConvexHull * hull)
             }
             break;
         case Y:
-                for (int i = 0; i < hull->vertices.count; i++)
+                for (size_t i = 0; i < hull->vertices.count; i++)
                 {
                     if (points[i].y < lowest) {
                         lowest = points[i].y;
@@ -582,7 +583,7 @@ static int pick_lowest_point(ConvexHull * hull)
                 }
             break;
         case Z:
-                for (int i = 0; i < hull->vertices.count; i++)
+                for (size_t i = 0; i < hull->vertices.count; i++)
                 {
                     if (points[i].z < lowest) {
                         lowest = points[i].z;
@@ -603,8 +604,6 @@ static bool setup_initial_hull_points(ConvexHull * hull)
     
     int lowest_index = pick_lowest_point(hull);
     vec3 * points = CAST_VEC(hull->vertices, vec3);
-    printf("POINTS: %p %zu\n", points, hull->vertices.count);
-    // ConvexHull * hull = &mesh->hull;
     vec3 A = points[lowest_index];
     vec3 B; vec3 C; vec3 D;
 
@@ -616,7 +615,7 @@ static bool setup_initial_hull_points(ConvexHull * hull)
     size_t b_idx = 0;
     size_t c_idx = 0;
     size_t d_idx = 0;
-    for (int i = 0; i < hull->vertices.count; i++)
+    for (size_t i = 0; i < hull->vertices.count; i++)
     {
         float dist = fabsf(vec3_dist(A, points[i]));
         if (dist > best_dist)
@@ -642,7 +641,7 @@ static bool setup_initial_hull_points(ConvexHull * hull)
     float ab_len = vec3_length(AB);
     best_dist = 0;
     
-    for (int i = 0; i < hull->vertices.count; i++)
+    for (size_t i = 0; i < hull->vertices.count; i++)
     {
         vec3 P = points[i];
         vec3 AP = vec3_sub(P, A);
@@ -674,7 +673,7 @@ static bool setup_initial_hull_points(ConvexHull * hull)
     vec3 normal = vec3_normalize(vec3_cross(vec3_sub(B, A), vec3_sub(C, A)));
     best_dist = 0;
 
-    for (int i = 0; i < hull->vertices.count; i++)
+    for (size_t i = 0; i < hull->vertices.count; i++)
     {
         vec3 P = points[i];
         vec3 AP = vec3_sub(P, A);
@@ -699,21 +698,11 @@ static bool setup_initial_hull_points(ConvexHull * hull)
     }
 
 
-    printf("A: %f %f %f B: %f %f %f C: %f %f %f D: %f %f %f\n", A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z, D.x, D.y, D.z);
     init_vector(&hull->faces, 0, sizeof(MeshFace));
 
     vector_expand(&hull->faces, 4);
     hull->faces.count = 4;
     MeshFace * faces = CAST_VEC(hull->faces, MeshFace);
-
-    // vec3 AB = vec3_sub(B, A);
-    vec3 AC = vec3_sub(C, A);
-    vec3 AD = vec3_sub(D, A);
-    vec3 BC = vec3_sub(C, B);
-    vec3 BD = vec3_sub(D, B);
-    vec3 CD = vec3_sub(D, C);
-    vec3 DA = vec3_sub(A, D);
-    vec3 DC = vec3_sub(C, D);
 
     faces[0].indices[0] = a_idx;
     faces[0].indices[1] = b_idx;
@@ -722,8 +711,6 @@ static bool setup_initial_hull_points(ConvexHull * hull)
     vec3 center = vec3_add(vec3_add(vec3_add(A, B), C), D);
     center = vec3_scale(center, 0.25f);
     hull->centroid = center;
-    printf("CENTER: %f %f %f\n", center.x, center.y, center.z);
-    printf("A: %f %f %f B: %f %f %f C: %f %f %f D: %f %f %f\n", A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z, D.x, D.y, D.z);
     faces[0].normal = compute_tri_normal(A, B, C);
     if (vec3_dot(vec3_sub(D, A), faces[0].normal) > 0)
     {
@@ -782,18 +769,15 @@ static bool setup_initial_hull_points(ConvexHull * hull)
 void incremental_hull(ConvexHull * hull)
 {
 
-    // Simplex s;
-    // decompose(mesh);
     
     if (!setup_initial_hull_points(hull)) return;
 
-    printf("SETUP\n");
     
     vec3 * points = CAST_VEC(hull->vertices, vec3);
     int dup[4];
     int dc = 0;
     MeshFace * hf = CAST_VEC(hull->faces, MeshFace);
-    for (int i = 0; i < hull->vertices.count; i++)
+    for (size_t i = 0; i < hull->vertices.count; i++)
     {
         for (int j = 0; j < 4; j++)
         {
@@ -835,13 +819,13 @@ void incremental_hull(ConvexHull * hull)
     hull_indices.count = 4;
     
     
-    for (int i = 0; i < hull->vertices.count; i++)
+    for (size_t i = 0; i < hull->vertices.count; i++)
     {
         bool di = false;
         vec3 p = points[i];
-        for (int j = 0; j < 4; j++)
+        for (size_t j = 0; j < 4; j++)
         {
-            if (dup[j] == i)
+            if (dup[j] == (int)i)
             {
                 
                 di = true;
@@ -850,7 +834,7 @@ void incremental_hull(ConvexHull * hull)
         if (di) continue;
         MeshFace * faces = CAST_VEC(hull->faces, MeshFace);
         int * indices = CAST_VEC(hull_indices, int);
-        for (int f = 0; f < hull_indices.count; f++)
+        for (size_t f = 0; f < hull_indices.count; f++)
         {
 
             MeshFace * face = &faces[indices[f]];
@@ -867,7 +851,7 @@ void incremental_hull(ConvexHull * hull)
 
         if (visible_faces_indices.count <= 0) continue;
         int * visible_indices = CAST_VEC(visible_faces_indices, int);
-        for (int f = 0; f < visible_faces_indices.count; f++)
+        for (size_t f = 0; f < visible_faces_indices.count; f++)
         {
             MeshFace * face = &faces[indices[visible_indices[f]]];
             check_horizon_edges(face, hull->vertices, &horizon_edges, &horizon_counts);
@@ -876,20 +860,20 @@ void incremental_hull(ConvexHull * hull)
         // delete visible faces from master list
         int * counts = CAST_VEC(horizon_counts, int);
                 
-        for (int f = 0; f < visible_faces_indices.count; f++)
+        for (size_t f = 0; f < visible_faces_indices.count; f++)
         {
             // remove_int_from_vec(&hull_indices, visible_indices[f] - f);
             REMOVE_FROM_VEC(&hull_indices, visible_indices[f] - f, int);
         }
 
         HorizonEdge * edges = CAST_VEC(horizon_edges, HorizonEdge);
-        for (int h = 0; h < horizon_edges.count; h++)
+        for (size_t h = 0; h < horizon_edges.count; h++)
         {
             HorizonEdge * edge = &edges[h];
             if (counts[h] == 1)
             {
                 // connect p to horizon edges
-                add_horizon_face_to_hull_faces(i, *edge, hull->vertices, hull->centroid, &hull->faces, &hull_indices, false);
+                add_horizon_face_to_hull_faces(i, *edge, hull->vertices, hull->centroid, &hull->faces, &hull_indices);
     
             }
         }
@@ -912,7 +896,7 @@ void incremental_hull(ConvexHull * hull)
     Vector unique_vertices;
     init_vector(&unique_vertices, 0, sizeof(vec3));
 
-    for (int i = 0; i < hull_indices.count; i++)
+    for (size_t i = 0; i < hull_indices.count; i++)
     {
         
         new_hulls[i] = faces[hi[i]];
@@ -922,7 +906,7 @@ void incremental_hull(ConvexHull * hull)
             
             bool is_unique = true;
             vec3 * uv = CAST_VEC(unique_vertices, vec3);
-            for (int v = 0; v < unique_vertices.count; v++)
+            for (size_t v = 0; v < unique_vertices.count; v++)
             {
                 
 
@@ -970,7 +954,7 @@ void compute_mesh_hulls(ConvexHull * hull)
     vec3 * pts = CAST_VEC(hull->vertices, vec3);
     
 
-    for (int i = 0; i < hull->faces.count; i++){
+    for (size_t i = 0; i < hull->faces.count; i++){
         
         MeshFace * tri = &tris[i];
 
@@ -980,14 +964,14 @@ void compute_mesh_hulls(ConvexHull * hull)
 
         TriangleGroup * tri_groups = CAST_VEC(groups, TriangleGroup);
 
-        for (int g = 0; g < groups.count; g++) {
+        for (size_t g = 0; g < groups.count; g++) {
 
             TriangleGroup * group = &tri_groups[g];
             
             if (is_similar_plane(tri->normal, group->normal, pts[tri->indices[A]], group->ref_point, 0.001f)) {
                 bool contiguous_found = false;
                 size_t * indices = CAST_VEC(group->indices, size_t);
-                for (int j = 0; j < group->indices.count; j++)
+                for (size_t j = 0; j < group->indices.count; j++)
                 {
                     
                     MeshFace * tri2 = &tris[indices[j]];
@@ -1023,7 +1007,7 @@ void compute_mesh_hulls(ConvexHull * hull)
     }
 
     TriangleGroup * tri_groups = CAST_VEC(groups, TriangleGroup);
-    for (int g = 0; g < groups.count; g++) {
+    for (size_t g = 0; g < groups.count; g++) {
 
         TriangleGroup * group = &tri_groups[g];
         size_t * points = malloc(group->indices.count * 16 * sizeof(size_t));
@@ -1032,7 +1016,7 @@ void compute_mesh_hulls(ConvexHull * hull)
         size_t * indices = CAST_VEC(group->indices, size_t);
 
 
-        for (int j = 0; j < group->indices.count; j++) {
+        for (size_t j = 0; j < group->indices.count; j++) {
 
             MeshFace * tri = &tris[indices[j]];
 
@@ -1099,7 +1083,7 @@ void compute_mesh_hulls(ConvexHull * hull)
     if (groups.buffer)
     {
     
-        for (int i = 0; i < groups.count; i++)
+        for (size_t i = 0; i < groups.count; i++)
         {
             // TriangleGroup * group = &(CAST_VEC(groups, TriangleGroup))[i];
             if (gs[i].indices.buffer) free(gs[i].indices.buffer);

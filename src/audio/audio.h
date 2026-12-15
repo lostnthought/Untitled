@@ -11,6 +11,20 @@
 
 
 /**
+ * @brief AudioPortal%s used for determining paths to transmit sound when emitter and listener are occluded.
+ * @remark Located in Globals.audio_portals
+ * @see ::GLOBALS
+ * @ingroup audio_group
+ */
+typedef struct AudioPortal
+{
+
+    vec3 pos; /**<The position of the AudioPortal.*/
+    Vector adjacent_portals; /**<int - Vector of AudioPortal%s that can be seen from this one.*/
+    
+} AudioPortal;
+
+/**
  * @brief Determines if a new IR needs to be signaled from the background thread.
  * @ingroup aprobe_group
  */

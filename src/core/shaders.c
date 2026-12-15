@@ -1178,7 +1178,6 @@ void SHADERS_INIT()
     glDeleteShader(INIT_CLUSTER_AABBS_SHADER);
 
     
-    printf("LOADING\n");
     init_dynamic_shader();
     init_shadow_map_shader();
     init_wireframe_shader();
@@ -1189,7 +1188,6 @@ void SHADERS_INIT()
     init_ui_shader();
 
     init_lightmap_bounce_compute_shader();
-    printf("LOADING2\n");
 
     init_sky_shader();
     init_brdf_shader();
@@ -1199,7 +1197,6 @@ void SHADERS_INIT()
     init_cull_clusers_compute_shader();
     init_cull_draw_calls_compute_shader();
 
-    printf("LOADING3\n");
     init_SSR_shader();
     init_dof_shader();
     init_bloom_shader();

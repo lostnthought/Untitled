@@ -292,7 +292,7 @@ mat4
 }
 
 
-// TODO CLEAN THIS UP
+/**< @todo clean this light camera up*/
 void
     update_light_camera
     (
@@ -440,7 +440,7 @@ void
 
 
 
-bool collision(vec3 proposed, vec3 pts[3], vec3 normal, CollisionPoints * p)
+bool collision(vec3 proposed, vec3 pts[3], CollisionPoints * p)
 {
     
     float best = INFINITY;

@@ -1709,6 +1709,7 @@ void bake_audio_probe_volume(ProbeVolume * pv)
             for (int x = 0; x < pv->resolution.x; x++)
             {
                 int index = z * pv->resolution.y * pv->resolution.x + y * pv->resolution.x + x;
+
                 current_pos.x = pos.x + x * step_x.x + y * step_y.x + z * step_z.x;
                 current_pos.y = pos.y + x * step_x.y + y * step_y.y + z * step_z.y;
                 current_pos.z = pos.z + x * step_x.z + y * step_y.z + z * step_z.z;

@@ -1,18 +1,17 @@
 
+#include <light/lightmap.h>
 #include "core/camera.h"
 #include "core/engine_types.h"
 #include "core/mesh.h"
 #include "render/render.h"
 #include "stb/stb_image.h"
 #include "stb/stb_image_write.h"
-#include "load/load.h"
 #include "utilities/mathf.h"
 #include "utilities/engine_utilities.h"
 #include "utilities/types.h"
 #include "core/acceleration.h"
 #include "load/init.h"
 #include "render/render.h"
-#include "audio/audio.h"
 #include "utilities/utilities.h"
 
 #include <limits.h>
@@ -39,16 +38,11 @@ void walk_coplanar_adjacency(Mesh * mesh, UVIsland * island, UVMapping * uv_map,
 
     
     MeshFace * fs = CAST_VEC(mesh->tris, MeshFace);
-    Point * pts = CAST_VEC(mesh->vertices, Point);
     MeshFace * current_face = &fs[current_face_index];
     if (tri_list[current_face_index]) return;
 
     float angle_threshold = 0.7f;
-    vec3 A = pts[fs->indices[0]].pos;
-    vec3 B = pts[fs->indices[1]].pos;
-    vec3 C = pts[fs->indices[2]].pos;
 
-    float area = triangle_area(A, B, C);
 
     
     if (vec3_dot(current_face->normal, normal) < angle_threshold /* && area >= 0.005f */)
@@ -62,7 +56,7 @@ void walk_coplanar_adjacency(Mesh * mesh, UVIsland * island, UVMapping * uv_map,
 
     size_t * adj = CAST_VEC(tri_adj[current_face_index].adjacent_indices, size_t);
 
-    for (int i = 0; i < tri_adj[current_face_index].adjacent_indices.count; i++)
+    for (size_t i = 0; i < tri_adj[current_face_index].adjacent_indices.count; i++)
     {
 
         walk_coplanar_adjacency(mesh, island, uv_map, island_idx, adj[i], tri_list, tri_adj, normal, ref_point, eps);
@@ -100,7 +94,7 @@ void init_lightmap_data(LightmapData * ld)
     {
         
         UVIsland * uvi = CAST_VEC(ld->islands, UVIsland);
-        for (int i = 0; i < ld->islands.count; i++)
+        for (size_t i = 0; i < ld->islands.count; i++)
         {
             if (uvi[i].uvs) free(uvi[i].uvs);
             if (uvi[i].tris.buffer) free(uvi[i].tris.buffer);
@@ -121,22 +115,25 @@ void init_lightmap_data(LightmapData * ld)
 
 
 
+/**
+ * @todo Take a look at this.
+ */
 void find_least_parallel_axis(vec3 normal, vec3 * u_dir, vec3 * v_dir)
 {
     vec3 n = vec3_normalize(normal);
 
-    float dx = fabsf(vec3_dot(n, (vec3){1,0,0}));
-    float dy = fabsf(vec3_dot(n, (vec3){0,1,0}));
-    float dz = fabsf(vec3_dot(n, (vec3){0,0,1}));
+    // float dx = fabsf(vec3_dot(n, (vec3){1,0,0}));
+    // float dy = fabsf(vec3_dot(n, (vec3){0,1,0}));
+    // float dz = fabsf(vec3_dot(n, (vec3){0,0,1}));
 
-    vec3 helper;
+    // vec3 helper;
 
-    if(dx < dy && dx < dz)
-        helper = (vec3){1,0,0};
-    else if(dy < dz)
-        helper = (vec3){0,1,0};
-    else
-        helper = (vec3){0,0,1};
+    // if(dx < dy && dx < dz)
+    //     helper = (vec3){1,0,0};
+    // else if(dy < dz)
+    //     helper = (vec3){0,1,0};
+    // else
+    //     helper = (vec3){0,0,1};
     vec3 up = (vec3){0,0,1};
     if (fabsf(n.z) >= 0.999f) up = (vec3){1,0,0};
 
@@ -202,7 +199,6 @@ void deallocate_lightmap_rect(LightmapData * ld, LightmapRect * rect)
     int blocks_h = (rect->h + ld->atlas.block_size + 1) / ld->atlas.block_size;
     
     int blocks_x = ld->atlas.width / ld->atlas.block_size;
-    int blocks_y = ld->atlas.height / ld->atlas.block_size;
 
     for (int dy = 0; dy < blocks_h; dy++) {
         for (int dx = 0; dx < blocks_w; dx++) {
@@ -230,7 +226,6 @@ typedef struct UVAssignmentPair
 void assign_uvs(UVIsland * uvi, LightmapAtlas *atlas) {
     
 
-    const float eps = 0.001f;
 
     float min_u = INFINITY, max_u = -INFINITY;
     float min_v = INFINITY, max_v = -INFINITY;
@@ -258,17 +253,16 @@ void assign_uvs(UVIsland * uvi, LightmapAtlas *atlas) {
 
     float tri_area = 0;
 
-    bool one_valid = false;
     
-    for (int i = 0; i < uvi->tris.count; i++)
+    for (size_t i = 0; i < uvi->tris.count; i++)
     {
 
         MeshFace * mf = &mfs[tris[i]];
-        float area = triangle_area(pts[mf->indices[0]].pos,pts[mf->indices[1]].pos,pts[mf->indices[2]].pos);
+        float area = triangle_area(pts[mf->indices[0]].pos, pts[mf->indices[1]].pos, pts[mf->indices[2]].pos);
         tri_area += area;
     }
         
-    for (int i = 0; i < uvi->tris.count; i++)
+    for (size_t i = 0; i < uvi->tris.count; i++)
     {
 
         MeshFace * mf = &mfs[tris[i]];
@@ -317,14 +311,11 @@ void assign_uvs(UVIsland * uvi, LightmapAtlas *atlas) {
 
     int index = 0;
 
-    for (int i = 0; i < uvi->tris.count; i++)
+    for (size_t i = 0; i < uvi->tris.count; i++)
     {
 
-        MeshFace * mf = &mfs[tris[i]];
         mn->uv_map[tris[i]].uv_idx = i;
 
-        
-        
         for (int j = 0; j < 3; j++) {
 
             float pu = uv_pairs[uv_pair_indices[index]].pu;
@@ -335,8 +326,8 @@ void assign_uvs(UVIsland * uvi, LightmapAtlas *atlas) {
             float pixel_u = inner_u + norm_u * (inner_w > 0 ? (inner_w - 1) : 0.0f);
             float pixel_v = inner_v + norm_v * (inner_h > 0 ? (inner_h - 1) : 0.0f);
 
-            uvi->uvs[i][j].x = (pixel_u + 0.5f) / (float)atlas->width;
-            uvi->uvs[i][j].y = (pixel_v + 0.5f) / (float)atlas->height;
+            uvi->uvs[i].uvs[j].x = (pixel_u + 0.5f) / (float)atlas->width;
+            uvi->uvs[i].uvs[j].y = (pixel_v + 0.5f) / (float)atlas->height;
             index++;
         }
     }
@@ -353,15 +344,9 @@ void assign_uvs(UVIsland * uvi, LightmapAtlas *atlas) {
 void add_uv_island_to_lightmap(LightmapData * ld, UVIsland * uvi)
 {
     
-    float area = 0.0f;
-    size_t * tris = CAST_VEC(uvi->tris, size_t);
-    Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
     MeshNode * mn = &mns[uvi->mesh_node];
     if (mn->mesh == -1) return;
-    Mesh * m = &meshes[mn->mesh];
-    Point * pts = CAST_VEC(m->vertices, Point);
-    MeshFace * mfs = CAST_VEC(m->tris, MeshFace);
 
     if (uvi->tris.count > 0)
     {
@@ -386,7 +371,7 @@ void init_uv_islands(LightmapData * ld)
 
     UVIsland * islands = CAST_VEC(ld->islands, UVIsland);
 
-    for (int i = 0; i < ld->islands.count; i++)
+    for (size_t i = 0; i < ld->islands.count; i++)
     {
         
         UVIsland * island = &islands[i];
@@ -419,7 +404,7 @@ void build_uv_islands(MeshNode * mn)
     init_vector(&invalid_islands, 0, sizeof(size_t));
     size_t starting_island = ld->islands.count;
     
-    for (int i = 0; i < mesh->tris.count; i++)
+    for (size_t i = 0; i < mesh->tris.count; i++)
     {
         MeshFace * f = &fs[i];
         if (tri_list[i]) continue;
@@ -440,24 +425,22 @@ void build_uv_islands(MeshNode * mn)
         size_t * adj = CAST_VEC(tri_adj[i].adjacent_indices, size_t);
 
 
-        for (int j = 0; j < tri_adj[i].adjacent_indices.count; j++)
+        for (size_t j = 0; j < tri_adj[i].adjacent_indices.count; j++)
         {
 
             walk_coplanar_adjacency(mesh, island, mn->uv_map, island_idx, adj[j], tri_list, tri_adj, normal, pts[f->indices[0]].pos, eps);
             
         }
         tris = CAST_VEC(island->tris, size_t);
+
         vec3 new_normal = {0,0,0};
-        bool no_valid = true;
         vec3 centroids = (vec3){0,0,0};
-        for (int j = 0; j < island->tris.count; j++)
+        for (size_t j = 0; j < island->tris.count; j++)
         {
             new_normal = vec3_add(new_normal, fs[tris[j]].normal);
             vec3 A = pts[fs[tris[j]].indices[0]].pos;
             vec3 B = pts[fs[tris[j]].indices[1]].pos;
             vec3 C = pts[fs[tris[j]].indices[2]].pos;
-
-            float area = triangle_area(A, B, C);
 
             centroids = vec3_add(centroids, triangle_centroid(A, B, C));
             
@@ -472,7 +455,7 @@ void build_uv_islands(MeshNode * mn)
         
     }
     UVIsland * islands = CAST_VEC(ld->islands, UVIsland);
-    for (int i = starting_island; i < ld->islands.count; i++)
+    for (size_t i = starting_island; i < ld->islands.count; i++)
     {
         add_uv_island_to_lightmap(ld, &islands[i]);
     }
@@ -488,7 +471,7 @@ void LM_regenerate_texels()
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
     Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
     init_lightmap_data(&GLOBALS.scene_data.lightmap_data);
-    for (int i = 0; i < GLOBALS.mesh_nodes.count; i++)
+    for (size_t i = 0; i < GLOBALS.mesh_nodes.count; i++)
     {
         if (mns[i].mesh == -1 || mns[i].free) continue;
         if (!meshes[mns[i].mesh].static_mesh || !mns[i].static_mesh || mns[i].physics_mode) continue;
@@ -505,7 +488,7 @@ void LM_allocate_empty_mns()
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
     Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
 
-    for (int i = 0; i < GLOBALS.mesh_nodes.count; i++)
+    for (size_t i = 0; i < GLOBALS.mesh_nodes.count; i++)
     {
 
         if (mns[i].mesh == -1 || mns[i].free) continue;
@@ -532,10 +515,6 @@ void save_lightmap_to_binary(LightmapData * ld, const char * name)
     UVIsland * islands = CAST_VEC(ld->islands, UVIsland);
     Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
-    Asset * assets = CAST_VEC(GLOBALS.assets, Asset);
-
-
-    
     fwrite(&EDITOR_SETTINGS.texels_per_uv_unit, sizeof(float), 1, f);
 
     
@@ -561,7 +540,7 @@ void save_lightmap_to_binary(LightmapData * ld, const char * name)
     /**
      * @critical This is a bug. There is no need to write all Mesh UVMapping%s per UVIsland and it will explode data. 
      */
-    for (int i = 0; i < ld->islands.count; i++)
+    for (size_t i = 0; i < ld->islands.count; i++)
     {
 
         UVIsland * uvi = &islands[i];
@@ -617,7 +596,7 @@ void load_lightmap_from_binary(LightmapData * ld, const char * name)
     Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
 
-    if (ld->texture_id != -1)
+    if (ld->texture_id != 0)
     {
         glDeleteTextures(1, &ld->texture_id);
     }
@@ -630,7 +609,7 @@ void load_lightmap_from_binary(LightmapData * ld, const char * name)
     }
 
 
-    for (int i = 0; i < GLOBALS.mesh_nodes.count; i++)
+    for (size_t i = 0; i < GLOBALS.mesh_nodes.count; i++)
     {
         MeshNode * mn = &mns[i];
 
@@ -680,7 +659,7 @@ void load_lightmap_from_binary(LightmapData * ld, const char * name)
         init_vector(&ld->islands, 0, sizeof(UVIsland));
     }
     UVIsland * islands = CAST_VEC(ld->islands, UVIsland);
-    for (int i = 0; i < ld->islands.count; i++)
+    for (size_t i = 0; i < ld->islands.count; i++)
     {
 
         UVIsland * uvi = &islands[i];
@@ -756,7 +735,7 @@ void load_lightmap_from_binary(LightmapData * ld, const char * name)
     vec4 * dir_pixels = malloc(sizeof(vec4) * ld->atlas.width * ld->atlas.height);
 
 
-    if (DIRECTIONAL_MAP_TEXTURE != -1)
+    if (DIRECTIONAL_MAP_TEXTURE != 0)
     {
         glDeleteTextures(1, &DIRECTIONAL_MAP_TEXTURE);
     }
@@ -807,7 +786,7 @@ void bake_reflection_probes()
     ReflectionProbe * rprobes = CAST_VEC(GLOBALS.scene_data.reflection_probes, ReflectionProbe);
     bool has_aa = EDITOR_SETTINGS.MSAA;
     EDITOR_SETTINGS.MSAA = false;
-    for (int i = 0; i < GLOBALS.scene_data.reflection_probes.count; i++)
+    for (size_t i = 0; i < GLOBALS.scene_data.reflection_probes.count; i++)
     {
 
         ReflectionProbe * probe = &rprobes[i];
@@ -840,11 +819,6 @@ void bake_reflection_probes()
             sky_cam.pitch = pitches[j];
 
             compute_camera_basis(&sky_cam, sky_cam.yaw, sky_cam.pitch, 0, flips[j]);
-
-            vec3 target = vec3_add(
-                pos,
-                sky_cam.forward
-            );
 
             mat4 view = make_look_at(
                 &sky_cam,
@@ -885,7 +859,7 @@ void bake_reflection_probes()
 
     RProbe * probes = calloc(GLOBALS.scene_data.reflection_probes.count, sizeof(RProbe));
 
-    for (int i = 0; i < GLOBALS.scene_data.reflection_probes.count; i++)
+    for (size_t i = 0; i < GLOBALS.scene_data.reflection_probes.count; i++)
     {
 
         ReflectionProbe * probe = &rprobes[i];
@@ -943,18 +917,13 @@ typedef struct LightGPUData
 void upload_bake_lights_gpu(GLuint * lights_ssbo)
 {
     
-    MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
-    Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
-
-    float dir_power = 0.0f;
-    float point_power = 0.0f;
 
     if (GLOBALS.scene_data.light_bvh.lights.count <= 0) return;
     LightGPU * lgpu = malloc(sizeof(LightGPU) * GLOBALS.scene_data.light_bvh.lights.count);
     Light * ls = CAST_VEC(GLOBALS.scene_data.light_bvh.lights, Light);
     BVHNode * light_nodes = CAST_VEC(GLOBALS.scene_data.light_bvh.nodes, BVHNode);
     BVHNodeGPU * snodes = calloc(GLOBALS.scene_data.light_bvh.nodes.count, sizeof(BVHNodeGPU));
-    for (int i = 0; i < GLOBALS.scene_data.light_bvh.indices_count; i++)
+    for (size_t i = 0; i < GLOBALS.scene_data.light_bvh.indices_count; i++)
     {
 
         Light * l = &ls[GLOBALS.scene_data.light_bvh.indices[i]];
@@ -975,7 +944,7 @@ void upload_bake_lights_gpu(GLuint * lights_ssbo)
     glFinish();
 
 
-    for (int i = 0; i < GLOBALS.scene_data.light_bvh.nodes.count; i++)
+    for (size_t i = 0; i < GLOBALS.scene_data.light_bvh.nodes.count; i++)
     {
 
         BVHNode * node = &light_nodes[i];
@@ -1063,7 +1032,7 @@ void bake_lightmap(LightmapData * ld)
 
         // NOTE: we can use submeshes and iterate them to pass material as a uniform rather than per vertex. not worth the complexity right now due to their indexing
         int count = 0;
-        for (int j = 0; j < m->tris.count; j++)
+        for (size_t j = 0; j < m->tris.count; j++)
         {
 
             uint32_t idx = m->bvh_indices[j];
@@ -1077,7 +1046,7 @@ void bake_lightmap(LightmapData * ld)
                 lmv[count].pos = pts[mf->indices[p]].pos;
                 lmv[count].normal = pts[mf->indices[p]].normal;
                 lmv[count].uv = pts[mf->indices[p]].uv;
-                lmv[count].lm_uv = uvi->uvs[mn->uv_map[idx].uv_idx][p];
+                lmv[count].lm_uv = uvi->uvs[mn->uv_map[idx].uv_idx].uvs[p];
                 lmv[count].material_id = mf->material_id;
                 lmv[count].tri_id = j;
                 count++;
@@ -1159,7 +1128,7 @@ void bake_lightmap(LightmapData * ld)
     int ITERATIONS = EDITOR_SETTINGS.lm_iterations;
     const int TILE_SIZE = 2048;
     // const int TILE_SIZE = 512;
-    Timer timer;
+    // Timer timer;
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, LIGHTMAP_POS_TEXTURE);
     glUniform1i(glGetUniformLocation(LIGHTMAP_BOUNCE_SHADER, "uLightmapPosTex"), 1);
@@ -1184,10 +1153,10 @@ void bake_lightmap(LightmapData * ld)
     for (int i = 0; i < ITERATIONS; i++)
     {
 
-        if (i % 10 == 0)
-        {
-            start_timer(&timer);
-        }
+        // if (i % 10 == 0)
+        // {
+        //     start_timer(&timer);
+        // }
 
         glBindImageTexture(0, pong, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA32F);
         glBindImageTexture(1, directional_out, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA32F);
@@ -1211,7 +1180,7 @@ void bake_lightmap(LightmapData * ld)
         }
 
         glFinish();
-        double iter_time = end_timer(&timer);
+        // double iter_time = end_timer(&timer);
     }
 
 
@@ -1303,7 +1272,7 @@ void bake_lightmap(LightmapData * ld)
     glDeleteTextures(1, &directional_out);
     
     
-    for (int i = 0; i < ld->islands.count; i++)
+    for (size_t i = 0; i < ld->islands.count; i++)
     {
         UVIsland * uvi = &uvis[i];
         uvi->currently_rasterizing = false;
@@ -1398,7 +1367,6 @@ void check_lighting_pv()
 
     ProbeVolume * pvs = CAST_VEC(GLOBALS.scene_data.lighting_probe_volumes, ProbeVolume);
     vec3 current_pos = player.skeleton.neck.pos;
-
     DistancePair distances[LPV_SLOTS];
     DistancePair current_distances[LPV_SLOTS];
     for (int i = 0; i < LPV_SLOTS; i++)
@@ -1409,13 +1377,13 @@ void check_lighting_pv()
         current_distances[i].id = i;
     }
 
-    for (int i = 0; i < GLOBALS.scene_data.lighting_probe_volumes.count; i++)
+    for (size_t i = 0; i < GLOBALS.scene_data.lighting_probe_volumes.count; i++)
     {
 
         bool already_loaded = false;
         for (int j = 0; j < LPV_SLOTS; j++)
         {
-            if (GLOBALS.scene_data.LOADED_LIGHTING_PV[j].pv_id == i && GLOBALS.scene_data.LOADED_LIGHTING_PV_FLAG[j] == true)
+            if (GLOBALS.scene_data.LOADED_LIGHTING_PV[j].pv_id == (int)i && GLOBALS.scene_data.LOADED_LIGHTING_PV_FLAG[j] == true)
             {
 
                 already_loaded = true;
@@ -1514,8 +1482,6 @@ void bake_lighting_probe_volume(ProbeVolume * pv)
     if (GLOBALS.scene_data.light_bvh.nodes.buffer == NULL) return;
     if (GLOBALS.scene_data.LPV_FILE == NULL) return;
     if (EDITOR_SETTINGS.probe_iterations == 0) return;
-    MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
-    Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
     
     GLuint lights_ssbo;
     GLuint probe_out_ssbo;

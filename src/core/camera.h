@@ -166,6 +166,6 @@ void update_body_from_legs(LegIK * left_leg, LegIK * right_leg, vec3 intended_ve
  */
 void reset_skeleton(Skeleton * s, vec3 pos);
 
-bool collision(vec3 proposed, vec3 pts[3], vec3 normal, CollisionPoints * p);
+bool collision(vec3 proposed, vec3 pts[3], CollisionPoints * p);
 
 #endif

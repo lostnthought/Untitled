@@ -48,13 +48,13 @@ void main() {
             if (neighbor_ids.y < 0) continue;
 
             float dist_sq = float(x*x + y*y);
-            float w_spatial = exp(-dist_sq / 16.0);
+            float w_spatial = exp(-dist_sq / 8.0);
 
             float normal_dot = max(0.0, dot(center_normal, neighbor_normal));
             float w_normal = pow(normal_dot, 16.0); 
 
             float pos_dist_sq = dot(center_pos - neighbor_pos, center_pos - neighbor_pos);
-            float w_position = exp(-pos_dist_sq / 0.05);
+            float w_position = exp(-pos_dist_sq / 0.2);
 
             float weight = w_spatial * w_normal * w_position;
 

@@ -151,17 +151,38 @@ float acescct_to_linear_channel(float x)
     }
 }
 
+
+vec3 linearToSRGB(vec3 linear) {
+    vec3 cutoff = step(vec3(0.0031308), linear);
+    vec3 higher = 1.055 * pow(linear, vec3(1.0 / 2.4)) - 0.055;
+    vec3 lower  = linear * 12.92;
+    return mix(lower, higher, cutoff);
+}
+
+vec3 srgbToLinear(vec3 srgb) {
+    vec3 cutoff = step(vec3(0.04045), srgb);
+    vec3 higher = pow((srgb + 0.055) / 1.055, vec3(2.4));
+    vec3 lower  = srgb / 12.92;
+    return mix(lower, higher, cutoff);
+}
+
 vec3 processLUT(vec3 color)
 {
     
 
-    vec3 aces_cct = linear_to_acescct(color);
+    // vec3 aces_cct = linear_to_acescct(color);
 
-    vec3 graded = applyLUT(aces_cct);
+    // vec3 graded = applyLUT(aces_cct);
+    // vec3 graded = applyLUT(color);
 
+    // return graded;
 
+    vec3 graded = applyLUT(linearToSRGB(color));
 
-    return acescct_to_linear(graded);
+    // return srgbToLinear(acescct_to_linear(graded));
+    return srgbToLinear(graded);
+
+    // return acescct_to_linear(graded);
     
 }
 

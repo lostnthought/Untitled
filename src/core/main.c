@@ -12,31 +12,26 @@
 #include <SDL2/SDL_timer.h>
 #include <SDL2/SDL_video.h>
 #include "SDL2/SDL_audio.h"
-#include "SDL2/SDL_opengl.h"
+
 #include "fftw3.h"
 #include "load/init.h"
 #include "core/input.h"
 #include "render/render.h"
 #include "core/camera.h"
-#include "core/mesh.h"
 #include "utilities/types.h"
-#include "utilities/mathf.h"
 #include "light/lightmap.h"
-#include "load/load.h"
 #include "utilities/utilities.h"
 #include "utilities/engine_utilities.h"
 #include "core/acceleration.h"
-#include "ECS/entity.h"
 #include "editor/editor.h"
 #include "physics/physics.h"
 #include "core/animation.h"
 #include "load/gltf.h"
-#include "ui/fonts.h"
 #include "audio/audio.h"
 #include "ui/ui.h"
 #include <stdalign.h>
 #include "audio/audio_ir.h"
-#include "ui/ui_callbacks.h"
+#include <ui/ui_callbacks.h>
 
 #define DEFAULT_WIDTH 1280
 #define DEFAULT_HEIGHT 960
@@ -53,9 +48,6 @@ int DEBUG_APROBE_RAY_COUNT = 0;
 
 int DEBUG_CURRENT_APROBE = 0;
 
-
-
-#include "nk_config.h"
 #include "nuklear/nuklear.h"
 #include "nuklear/nuklear_sdl_gl3.h"
 #define MAX_VERTEX_MEMORY 1024 * 1024
@@ -75,17 +67,17 @@ HRTFThreadData HRTF_TD = {0};
 AStarWorkspace AW = {0};
 
 int SCREEN_WIDTH = 1280;
-int SCREEN_HEIGHT = 720;
-int RENDER_WIDTH = 1280;
-int RENDER_HEIGHT = 720;
-int BLOOM_WIDTH = 640;
-int BLOOM_HEIGHT = 480;
-int DOF_WIDTH = 640;
-int DOF_HEIGHT = 480;
-int SSR_WIDTH = 640;
-int SSR_HEIGHT = 480;
-int SSAO_WIDTH = 640;
-int SSAO_HEIGHT = 480;
+int SCREEN_HEIGHT = 960;
+int RENDER_WIDTH = 320;
+int RENDER_HEIGHT = 240;
+int BLOOM_WIDTH = 320;
+int BLOOM_HEIGHT = 240;
+int DOF_WIDTH = 320;
+int DOF_HEIGHT = 240;
+int SSR_WIDTH = 320;
+int SSR_HEIGHT = 240;
+int SSAO_WIDTH = 320;
+int SSAO_HEIGHT = 240;
 
 Framebuffer MAIN_FBO = {0};
 Framebuffer MAIN_RESOLVE_FBO = {0};
@@ -520,8 +512,6 @@ SDL_Window *window = NULL;
 int main(int argc, char *argv[]) {
 
     GLOBALS.noclip = true;
-    Uint64 now = SDL_GetPerformanceCounter();
-    Uint64 last = 0;
     SDL_GLContext context;
     NK_UNUSED(argc);
     NK_UNUSED(argv);
@@ -532,11 +522,11 @@ int main(int argc, char *argv[]) {
 
     running = 1;
 
-    load_gltf("engine-assets/assets/apt.gltf");
+    load_gltf("engine-assets/assets/apt3.gltf");
 
     VertexLayout * vl = CAST_VEC(GLOBALS.vertex_layouts, VertexLayout);
 
-    AssetInstance * ai1 = init_new_asset_instance("engine-assets/assets/apt.gltf", (vec3){0, 0, 0}, (vec4){0,0,0,1}, (vec3){1,1,1});
+    init_new_asset_instance("engine-assets/assets/apt3.gltf", (vec3){0, 0, 0}, (vec4){0,0,0,1}, (vec3){1,1,1});
 
     init_scene_bvh();
 
@@ -567,61 +557,59 @@ int main(int argc, char *argv[]) {
     glGenQueries(QUERY_FRAMES, ssr_queries);
     glGenQueries(QUERY_FRAMES, cull_queries);
     glGenQueries(QUERY_FRAMES, bloom_queries);
-    bool stop = false;
-    float stime = 0;
 
     create_performance_overlay();
 
 
-    // UIMenu * menu = create_menu();
-    // create_ui_element(menu->uID);
-    // create_ui_element(menu->uID);
-    // create_ui_element(menu->uID);
-    // create_ui_element(menu->uID);
-    // UIElement * elements = menu->elements;
-    // elements[0].translation = (vec2){1000, 500};
-    // elements[0].base_pos = (vec2){1000, 500};
-    // elements[0].type = UIELEMENT_RECT;
-    // elements[0].scale = (vec2){30, 30};
-    // elements[0].radius = 0;
-    // elements[0].action_callback = ACTION_CALLBACKS[1];
-    // elements[0].hover_callback = HOVER_CALLBACKS[0];
-    // elements[1].translation = (vec2){1000, 500};
-    // elements[1].base_pos = (vec2){1000, 500};
-    // elements[1].type = UIELEMENT_RECT;
-    // elements[1].radius = 0;
-    // elements[1].size = (vec2){1, 1};
-    // elements[1].color = (vec4){0,0,0,1};
-    // elements[1].layer = 0;
-    // elements[1].scale = (vec2){200, 200};
-    // elements[0].layer = 1;
-    // UIContainer * c = create_ui_container(&elements[1], menu->uID);
+    UIMenu * menu = create_menu();
+    create_ui_element(menu->uID);
+    create_ui_element(menu->uID);
+    create_ui_element(menu->uID);
+    create_ui_element(menu->uID);
+    UIElement * elements = menu->elements;
+    elements[0].translation = (vec2){1000, 500};
+    elements[0].base_pos = (vec2){1000, 500};
+    elements[0].type = UIELEMENT_RECT;
+    elements[0].scale = (vec2){30, 30};
+    elements[0].radius = 0;
+    elements[0].action_callback = ACTION_CALLBACKS[1];
+    elements[0].hover_callback = HOVER_CALLBACKS[0];
+    elements[1].translation = (vec2){1000, 500};
+    elements[1].base_pos = (vec2){1000, 500};
+    elements[1].type = UIELEMENT_RECT;
+    elements[1].radius = 0;
+    elements[1].size = (vec2){1, 1};
+    elements[1].color = (vec4){0,0,0,1};
+    elements[1].layer = 0;
+    elements[1].scale = (vec2){200, 200};
+    elements[0].layer = 1;
+    UIContainer * c = create_ui_container(&elements[1], menu->uID);
     
-    // elements[0].parent_container = elements[1].container;
+    elements[0].parent_container = elements[1].container;
 
-    // c->child_count = 1;
-    // c->children[0] = elements[0].uID;
+    c->child_count = 1;
+    c->children[0] = elements[0].uID;
 
-    // elements[2].translation = (vec2){1120, 500};
-    // elements[2].base_pos = (vec2){1120, 500};
-    // elements[2].type = UIELEMENT_RECT;
-    // elements[2].scale = (vec2){30, 30};
-    // elements[2].radius = 0;
-    // elements[2].layer = 1;
-    // elements[2].size = (vec2){1, 1};
-    // create_slider(&elements[2], (vec2){0,1}, 100);
-    // elements[2].as.slider.container = elements[1].container;
-    // c->scrollbar = elements[2].uID;
-    // c->scroll_dir = (vec2){0, 1};
+    elements[2].translation = (vec2){1120, 500};
+    elements[2].base_pos = (vec2){1120, 500};
+    elements[2].type = UIELEMENT_RECT;
+    elements[2].scale = (vec2){30, 30};
+    elements[2].radius = 0;
+    elements[2].layer = 1;
+    elements[2].size = (vec2){1, 1};
+    create_slider(&elements[2], (vec2){0,1}, 100);
+    elements[2].as.slider.container = elements[1].container;
+    c->scrollbar = elements[2].uID;
+    c->scroll_dir = (vec2){0, 1};
 
-    // elements[3].translation = (vec2){1500, 500};
-    // elements[3].base_pos = (vec2){1120, 500};
-    // elements[3].type = UIELEMENT_RECT;
-    // elements[3].scale = (vec2){20, 20};
-    // elements[3].radius = 0;
-    // elements[3].layer = 1;
-    // elements[3].size = (vec2){1, 1};
-    // create_slider(&elements[3], (vec2){0,1}, 100);
+    elements[3].translation = (vec2){1500, 500};
+    elements[3].base_pos = (vec2){1120, 500};
+    elements[3].type = UIELEMENT_RECT;
+    elements[3].scale = (vec2){20, 20};
+    elements[3].radius = 0;
+    elements[3].layer = 1;
+    elements[3].size = (vec2){1, 1};
+    create_slider(&elements[3], (vec2){0,1}, 100);
         
     add_all_text_boxes_to_draw_buffer();
 
@@ -647,9 +635,8 @@ int main(int argc, char *argv[]) {
     while (running)
     {
         double render_dt = 1.0 / EDITOR_SETTINGS.render_framerate_target;
-        Timer master_timer, cam_bvh_timer, pc_timer, render_timer;
+        Timer master_timer, cam_bvh_timer, pc_timer;
         start_timer(&master_timer);
-        now = SDL_GetPerformanceCounter();
 
         double time_new = SDL_GetTicks() / 1000.0f;
         frame_time = time_new - time_current;
@@ -673,7 +660,7 @@ int main(int argc, char *argv[]) {
                 
             start_timer(&cam_bvh_timer);
             update_audio_occlusion(&player);
-            double cam_bvh_time = end_timer(&cam_bvh_timer);
+            // double cam_bvh_time = end_timer(&cam_bvh_timer);
             SDL_LockAudioDevice(SDL_AUDIO_DEVICE);
             audio_update(&player);
             SDL_UnlockAudioDevice(SDL_AUDIO_DEVICE);
@@ -682,7 +669,7 @@ int main(int argc, char *argv[]) {
 
         
             DIRECTIONAL_LIGHT_COUNT = 0;
-            for (int i = 0; i < GLOBALS.lights.count; i++)
+            for (size_t i = 0; i < GLOBALS.lights.count; i++)
             {
                 
                 Light * l = &lights[i];
@@ -699,8 +686,7 @@ int main(int argc, char *argv[]) {
 
             update_physics_components();
 
-            CollisionPoints p;
-            double pc_time = end_timer(&pc_timer);
+            // double pc_time = end_timer(&pc_timer);
 
             physics_accumulator -= physics_dt;
             
@@ -737,7 +723,6 @@ int main(int argc, char *argv[]) {
 
             int oldest_frame = (current_query_frame + 1) % QUERY_FRAMES;        
             GLuint64 query_s[PQUERY_MAX];
-            GLint available = 0;
             
             query_s[PQUERY_SM] = retrieve_gl_query(sm_queries[oldest_frame]);
             query_s[PQUERY_CULL] = retrieve_gl_query(cull_queries[oldest_frame]);
@@ -763,9 +748,8 @@ int main(int argc, char *argv[]) {
 
 
         
-        double end = end_timer(&master_timer);
+        // double end = end_timer(&master_timer);
         update_animation_components(dt);
-        last = now;
     }
 
     if (GLOBALS.scene_data.APV_FILE)

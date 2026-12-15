@@ -1754,7 +1754,7 @@ void update_physics_components()
             DEBUG_LINE_COUNT++;
             
             AABB a = transform_aabb_by_model_matrix(mn->aabb, mn->global_matrix);
-            aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &a, (vec3){0,0,0});
+            aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &a);
             for (int j = 0; j < 24; j++)
             {
                 DEBUG_LINES[DEBUG_LINE_COUNT + j].color = (vec3){0,1,0};

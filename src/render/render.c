@@ -1,6 +1,7 @@
 #include <GL/glew.h>
+#include <light/lightmap.h>
+#include <audio/audio.h>
 #include <assert.h>
-#include "SDL2/SDL_timer.h"
 #include "core/camera.h"
 #include "utilities/mathf.h"
 #include "load/init.h"
@@ -39,6 +40,7 @@ void bind_baking_ssbos()
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 9, PROBE_SSBO); 
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 10, RPROBE_SSBO); 
 }
+
 void unbind_baking_ssbos()
 {
     
@@ -89,20 +91,19 @@ size_t fill_buffer_with_mesh_tri(Mesh * mesh, MainVertex * verts, size_t offset)
         UVIsland * islands = CAST_VEC(ld->islands, UVIsland);
         MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
         int current_offset = offset;
-        for (int i = 0; i < GLOBALS.mesh_nodes.count; i++)
+        for (size_t i = 0; i < GLOBALS.mesh_nodes.count; i++)
         {
             
-            if (mns[i].mesh != mesh->id || mns[i].free) continue;
+            if (mns[i].mesh != (int)mesh->id || mns[i].free) continue;
             MeshNode * mn = &mns[i];
             int current_count = 0;
             mn->offset = current_offset;
             UVMapping * uv_map = mn->uv_map;
-            for (int j = 0; j < mesh->tris.count; j++)
+            for (size_t j = 0; j < mesh->tris.count; j++)
             {
                 MeshFace * tri = &tris[j];
-                TriangleAdjacency * tri_adj = mesh->tri_adjacency;
                 UVIsland * uvi = &islands[uv_map[j].uv_island];
-                LightmapUV * uv = &(uvi->uvs[uv_map[j].uv_idx]);
+                LightmapUV * uv = &uvi->uvs[uv_map[j].uv_idx];
                 
 
                 for (int p = 0; p < 3; p++)
@@ -117,7 +118,7 @@ size_t fill_buffer_with_mesh_tri(Mesh * mesh, MainVertex * verts, size_t offset)
                     if (islands)
                     {
                 
-                        LIGHTMAP_DATA.uvs[current_offset + j * 3 + p].uv = (vec4){(*uv[p]).x, (*uv[p]).y, 0, 0};
+                        LIGHTMAP_DATA.uvs[current_offset + j * 3 + p].uv = (vec4){uv->uvs[p].x, uv->uvs[p].y, 0, 0};
                     }
 
                     count++;
@@ -131,10 +132,9 @@ size_t fill_buffer_with_mesh_tri(Mesh * mesh, MainVertex * verts, size_t offset)
     }
     else
     {
-        for (int i = 0; i < mesh->tris.count; i++)
+        for (size_t i = 0; i < mesh->tris.count; i++)
         {
             MeshFace * tri = &tris[i];
-            TriangleAdjacency * tri_adj = mesh->tri_adjacency;
             for (int p = 0; p < 3; p++)
             {
             
@@ -170,19 +170,17 @@ size_t fill_vertex_buffer_mesh(Mesh * mesh, MainVertex * verts, size_t offset, s
         current_lm_offset = current_offset;
         SubMesh * sms = CAST_VEC(mesh->submeshes, SubMesh);
 
-        for (int j = 0; j < mesh->submeshes.count; j++)
+        for (size_t j = 0; j < mesh->submeshes.count; j++)
         {
             SubMesh * sm = &sms[j];
             sm->draw_offset = current_offset;
 
-            int current_count = 0;
             sm->lm_offset = current_offset;
 
-            for (int k = 0; k < sm->index_count / 3; k++)
+            for (size_t k = 0; k < sm->index_count / 3; k++)
             {
                 size_t idx = k + sm->first_index / 3;
                 MeshFace * tri = &tris[idx];
-                TriangleAdjacency * tri_adj = mesh->tri_adjacency;
 
                 for (int p = 0; p < 3; p++)
                 {
@@ -196,27 +194,24 @@ size_t fill_vertex_buffer_mesh(Mesh * mesh, MainVertex * verts, size_t offset, s
                     verts[current_offset].weights = pts[index].weights;
                     verts[current_offset].uv = pts[index].uv;
                     count++;
-                    current_count++;
                     current_offset++;
                 }
             }
             if (!islands) continue;
             int mesh_count = 0;
-            for (int i = 0; i < GLOBALS.mesh_nodes.count; i++)
+            for (size_t i = 0; i < GLOBALS.mesh_nodes.count; i++)
             {
     
-                if (mns[i].mesh != mesh->id || mns[i].free || !mns[i].uv_map) continue;
+                if (mns[i].mesh != (int)mesh->id || mns[i].free || !mns[i].uv_map) continue;
 
                 MeshNode * mn = &mns[i];
                 UVMapping * uv_map = mn->uv_map;
 
 
-                for (int k = 0; k < sm->index_count / 3; k++)
+                for (size_t k = 0; k < sm->index_count / 3; k++)
                 {
 
                     size_t idx = k + sm->first_index / 3;
-                    MeshFace * tri = &tris[idx];
-                    TriangleAdjacency * tri_adj = mesh->tri_adjacency;
 
                     if (uv_map)
                     {
@@ -227,7 +222,7 @@ size_t fill_vertex_buffer_mesh(Mesh * mesh, MainVertex * verts, size_t offset, s
                         for (int p = 0; p < 3; p++)
                         {
 
-                            LIGHTMAP_DATA.uvs[current_lm_offset + idx * 3 + p + mesh_count * sm->index_count].uv = (vec4){(*uv[p]).x, (*uv[p]).y, 0, 0};
+                            LIGHTMAP_DATA.uvs[current_lm_offset + idx * 3 + p + mesh_count * sm->index_count].uv = (vec4){uv->uvs[p].x, uv->uvs[p].y, 0, 0};
                         }
 
                     }
@@ -240,7 +235,7 @@ size_t fill_vertex_buffer_mesh(Mesh * mesh, MainVertex * verts, size_t offset, s
     else
     {
         
-        for (int j = 0; j < mesh->vertices.count; j++)
+        for (size_t j = 0; j < mesh->vertices.count; j++)
         {
             verts[offset + j].pos = pts[j].pos;
             verts[offset + j].normal = pts[j].normal;
@@ -260,23 +255,21 @@ size_t fill_index_buffer_mesh(Mesh * mesh, uint32_t * indices, size_t vertex_off
     size_t current_lm_offset = *lm_uv_offset;
 
     MeshFace * tris = (MeshFace *)mesh->tris.buffer;
-    Point * pts = (Point*)mesh->vertices.buffer;
     size_t count = 0;
     if (!mesh->static_mesh)
     {
         SubMesh * sms = CAST_VEC(mesh->submeshes, SubMesh);
 
-        for (int j = 0; j < mesh->submeshes.count; j++)
+        for (size_t j = 0; j < mesh->submeshes.count; j++)
         {
             SubMesh * sm = &sms[j];
             
             sm->draw_offset = offset + count;
             sm->lm_offset = 0;
-            for (int k = 0; k < sm->index_count / 3; k++)
+            for (size_t k = 0; k < sm->index_count / 3; k++)
             {
                 size_t idx = k + sm->first_index / 3;
                 MeshFace * tri = &tris[idx];
-                TriangleAdjacency * tri_adj = mesh->tri_adjacency;
                 for (int p = 0; p < 3; p++)
                 {
         
@@ -304,12 +297,12 @@ size_t calc_mesh_size(Mesh * m)
     {
         int count = 0;
         
-        for (int i = 0; i < GLOBALS.mesh_nodes.count; i++)
+        for (size_t i = 0; i < GLOBALS.mesh_nodes.count; i++)
         {
             MeshNode * mn = &mns[i];
             
 
-            if (mns[i].mesh != m->id || mn->free) continue;
+            if (mns[i].mesh != (int)m->id || mn->free) continue;
             count++;
 
         }
@@ -324,16 +317,13 @@ size_t calc_mesh_size(Mesh * m)
 }
 size_t calc_mesh_index_size(Mesh * m)
 {
-    MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
     if (m->static_mesh)
     {
-        int count = 0;
         return 0;
     }
     else
     {
         return m->tris.count * sizeof(uint32_t) * 3;
-    
     }
 }
 
@@ -356,7 +346,7 @@ void add_mesh_to_buffer(Mesh * m, VertexLayout * layout)
     Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
     vsize = 0;
     visize = 0;
-    for (int i = 0; i < layout->meshes.count; i++)
+    for (size_t i = 0; i < layout->meshes.count; i++)
     {
         Mesh * m = &meshes[ms[i]];
         vsize += calc_mesh_size(m);
@@ -377,7 +367,7 @@ void add_mesh_to_buffer(Mesh * m, VertexLayout * layout)
     size_t index_offset = 0;
     size_t lm_offset = 0;
 
-    for (int i = 0; i < layout->meshes.count; i++)
+    for (size_t i = 0; i < layout->meshes.count; i++)
     {
         Mesh * m = &meshes[ms[i]];
         m->offset = index_offset;
@@ -410,17 +400,17 @@ size_t allocate_lightmap_ssbo()
     Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
     size_t index_count = 0;
-    for (int i = 0; i < GLOBALS.meshes.count; i++)
+    for (size_t i = 0; i < GLOBALS.meshes.count; i++)
     {
         
         Mesh * m = &meshes[i];
         if (m->static_mesh)
         {
-            for (int j = 0; j < GLOBALS.mesh_nodes.count; j++)
+            for (size_t j = 0; j < GLOBALS.mesh_nodes.count; j++)
             {
                 
                 MeshNode * mn = &mns[j];
-                if (mn->mesh != i || mn->free) continue;
+                if (mn->mesh != (int)i || mn->free) continue;
 
                 index_count += m->tris.count * 3;
             }
@@ -447,17 +437,16 @@ void add_all_meshes_to_buffer(VertexLayout * layout)
     if (layout->meshes.buffer) free(layout->meshes.buffer);
     init_vector(&layout->meshes, 0, sizeof(size_t));
 
-    size_t lm_offset = 0;
-    for (int i = 0; i < GLOBALS.meshes.count; i++)
+    for (size_t i = 0; i < GLOBALS.meshes.count; i++)
     {
         Mesh * m = &meshes[i];
         if (m->vertices.count <= 0) continue;
         bool add = false;
-        for (int j = 0; j < GLOBALS.mesh_nodes.count; j++)
+        for (size_t j = 0; j < GLOBALS.mesh_nodes.count; j++)
         {
             
             MeshNode * mn = &mns[j];
-            if (mn->mesh != i || mn->free) continue;
+            if (mn->mesh != (int)i || mn->free) continue;
             add = true;
 
         }
@@ -472,7 +461,7 @@ void add_all_meshes_to_buffer(VertexLayout * layout)
 }
 
 
-void aabb_to_vertices(DebugVertex * out, AABB * aabb, vec3 offset)
+void aabb_to_vertices(DebugVertex * out, AABB * aabb)
 {
 
 
@@ -523,7 +512,7 @@ void render_mesh_aabbs_from_root(MeshNode * mn)
     {
         Mesh * m = &meshes[mn->mesh];
         AABB a = transform_aabb_by_model_matrix(m->aabb, mn->global_matrix);
-        aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &a, (vec3){0,0,0});
+        aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &a);
         for (int j = 0; j < 24; j++)
         {
             DEBUG_LINES[DEBUG_LINE_COUNT+j].color = (vec3){0,1,1};
@@ -636,7 +625,7 @@ void upload_lights()
     gpu_light_count = 0;
     
     Light * lights = CAST_VEC(GLOBALS.lights, Light);
-    for (int i = 0; i < GLOBALS.lights.count; i++)
+    for (size_t i = 0; i < GLOBALS.lights.count; i++)
     {
         Light * l = &lights[i];
         copy_light_to_gpu_light(&GPU_LIGHTS[i], l);
@@ -658,28 +647,24 @@ void upload_lights()
 void determine_light_visibility_per_mesh()
 {
 
-
-    Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
     Light * lights = CAST_VEC(GLOBALS.lights, Light);
 
     int offset = 0;
 
 
-    for (int i = 0; i < GLOBALS.mesh_nodes.count; i++)
+    for (size_t i = 0; i < GLOBALS.mesh_nodes.count; i++)
     {
         
         MeshNode * mn = &mns[i];
         if (mn->mesh == -1 || mn->free) continue;
-        
-        Mesh * m = &meshes[mn->mesh];
 
-        float closest[3][MAX_LIGHTS_PER_MESH] = {0.0f};
+        float closest[3][MAX_LIGHTS_PER_MESH] = {{0.0f}, {0.0f}, {0.0f}};
         int closest_counts[3] = {0};
         int closest_indices[3][MAX_LIGHTS_PER_MESH] = {0};
         int total_count = 0;
 
-        for (int j = 0; j < GLOBALS.lights.count; j++)
+        for (size_t j = 0; j < GLOBALS.lights.count; j++)
         {
 
             Light * l = &lights[j];
@@ -771,7 +756,7 @@ void upload_joint_matrices()
         
         AssetInstance * AI = &ASSET_INSTANCES[k];
         if (AI->free) continue;
-        for (int i = 0; i < AI->skin_count; i++)
+        for (size_t i = 0; i < AI->skin_count; i++)
         {
 
             GLTFSkin * skin = &skins[AI->skin_indices[i]];
@@ -809,13 +794,11 @@ void update_node_global(MeshNode * nodes, int idx, mat4 parent) {
 
 void update_scene_nodes(){
 
-    mat4 identity = mat4_identity();
-
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
     for (int i = 0; i < MAX_ASSET_INSTANCES; i++) {
         AssetInstance * AI = &ASSET_INSTANCES[i];
         if (AI->free) continue;
-        for (int n = 0; n < AI->node_count; n++){
+        for (size_t n = 0; n < AI->node_count; n++){
             MeshNode * mn = &mns[AI->node_indices[n]];
             if (mn->parent == -1) {
                 mn->local_matrix = compose_trs_from_mesh_node(mn);
@@ -837,7 +820,7 @@ void update_skin_matrices(){
         AssetInstance * AI = &ASSET_INSTANCES[i];
         if (AI->free) continue;
 
-        for (int s = 0; s < AI->skin_count; s++) {
+        for (size_t s = 0; s < AI->skin_count; s++) {
 
             GLTFSkin * skin = &skins[AI->skin_indices[s]];
 
@@ -854,10 +837,9 @@ void update_skin_matrices(){
 void upload_material_data()
 {
     
-    int mat_count = 0;
     Material * mats = CAST_VEC(GLOBALS.materials, Material);
     Image * images = CAST_VEC(GLOBALS.images, Image);
-    for (int i = 0; i < GLOBALS.materials.count; i++)
+    for (size_t i = 0; i < GLOBALS.materials.count; i++)
     {
         
         Material * mat = &mats[i];
@@ -1008,21 +990,16 @@ bool
 void determine_mesh_visibility(Camera * camera, size_t * meshes_frame, size_t * meshes_frame_cnt)
 {
 
-    Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
     *meshes_frame_cnt = 0;
     vec4 planes[6];
     get_view_planes(planes, camera);
 
-    for (int i = 0; i < GLOBALS.mesh_nodes.count; i++)
+    for (size_t i = 0; i < GLOBALS.mesh_nodes.count; i++)
     {
 
         MeshNode * mn = &mns[i];
         if (mn->mesh == -1 || mn->free) continue;
-        Mesh * m = &meshes[mn->mesh];
-        AABB aabb = transform_aabb_by_model_matrix(m->aabb, mn->global_matrix);
-        vec3 min = (vec3){aabb.min_x, aabb.min_y, aabb.min_z};
-        vec3 max = (vec3){aabb.max_x, aabb.max_y, aabb.max_z};
         
         meshes_frame[(*meshes_frame_cnt)++] = i;
     }
@@ -1040,7 +1017,7 @@ void populate_draw_commands(DrawCommand * dcs, int * draw_command_cnt)
 
     GLTFSkin * skins = CAST_VEC(GLOBALS.skins, GLTFSkin);
 
-    for (int i = 0; i < GLOBALS.mesh_nodes.count; i++)
+    for (size_t i = 0; i < GLOBALS.mesh_nodes.count; i++)
     {
 
         MeshNode * mn = &mns[i];
@@ -1049,21 +1026,12 @@ void populate_draw_commands(DrawCommand * dcs, int * draw_command_cnt)
         Mesh * m = &meshes[mn->mesh];
         SubMesh * sms = CAST_VEC(m->submeshes, SubMesh);
 
-        for (int j = 0; j < m->submeshes.count; j++)
+        for (size_t j = 0; j < m->submeshes.count; j++)
         {
 
             DrawCommand * dc = &dcs[*draw_command_cnt];
 
-            if (sms[j].material == -1)
-            {
-                dc->material = 0;
-            }
-            else
-            {
-                
-                dc->material = sms[j].material;
-            }
-
+            dc->material = sms[j].material;
             dc->start_index = sms[j].draw_offset;
             dc->fwd_shader = mats[dc->material].fwd_shader;
             dc->gbuffer_shader = mats[dc->material].gbuffer_shader;
@@ -1081,7 +1049,6 @@ void populate_draw_commands(DrawCommand * dcs, int * draw_command_cnt)
             dc->sm_id = j;
             dc->mn_id = mn->id;
             
-
             if (mn->skin != -1)
             {
                 dc->skin_offset = skins[mn->skin].ssbo_offset;
@@ -1162,15 +1129,13 @@ void add_text_box(Vector * tvs, Vector * tis, TextBox * tb, int current_box)
     Font * fonts = CAST_VEC(FONTS, Font);
     Font * f = &fonts[tb->font_id];
     
-    float max_x = 0;
-    float max_y = 0;
     Glyph * glyphs = f->glyphs;
 
     for (int i = 0; i < len; i++){ 
         char ch = tb->text[i];
 
         Glyph *g = NULL;
-        for (int j = 0; j < f->glyph_count; j++) {
+        for (size_t j = 0; j < f->glyph_count; j++) {
             if (glyphs[j].id == ch) {
                 g = &glyphs[j];
                 break;
@@ -1228,7 +1193,7 @@ void add_all_text_boxes_to_draw_buffer()
 
     UIMenu * ms = CAST_VEC(MENUS, UIMenu);
     int current_box = 0;
-    for (int i = 0; i < MENUS.count; i++)
+    for (size_t i = 0; i < MENUS.count; i++)
     {
         
         UIMenu * m = &ms[i];
@@ -1257,7 +1222,7 @@ void add_all_text_boxes_to_draw_buffer()
 }
 
 
-void GPU_upload_singular_text_box(UIContainer * cs, TextBox * tb, int * TC)
+void GPU_upload_singular_text_box(TextBox * tb, int * TC)
 {
     
     int tb_count = *TC;
@@ -1272,7 +1237,6 @@ void GPU_upload_singular_text_box(UIContainer * cs, TextBox * tb, int * TC)
     mat4 mat = compose_2d_transform(text_tr, tb->angle, scale);
     uint32_t visible = tb->visible;
 
-    float scale_screen = compute_ui_scale(UI_SCALE_WIDTH, UI_SCALE_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT);
     vec2 tr = tb->translation;
     tr.x *= screen_scale_x;
     tr.y *= screen_scale_y;
@@ -1280,7 +1244,6 @@ void GPU_upload_singular_text_box(UIContainer * cs, TextBox * tb, int * TC)
     tr_scale.x *= screen_scale_x;
     tr_scale.y *= screen_scale_y;
     mat4 mat_screen = compose_2d_transform(tr, tb->angle, tr_scale);
-    uint32_t hovered = 0;
 
     float w = tb->w;
     float h = tb->h;
@@ -1320,7 +1283,7 @@ void GPU_upload_singular_text_box(UIContainer * cs, TextBox * tb, int * TC)
 
     TB_GPU[tb_count].visible = visible;
     TB_GPU[tb_count].model = mat;
-    if (tb->uID == EDITOR_SETTINGS.selected_text_id && tb->menu == EDITOR_SETTINGS.selected_ui_menu_id)
+    if ((int)tb->uID == EDITOR_SETTINGS.selected_text_id && tb->menu == EDITOR_SETTINGS.selected_ui_menu_id)
     {
         TB_GPU[tb_count].state = UISTATE_SELECTED;
     }
@@ -1358,7 +1321,7 @@ UIUIDPair UI_UIDS[MAX_UI_ELEMENTS] = {0};
 uint32_t UI_UID_OUT[MAX_UI_ELEMENTS] = {0};
 int ui_element_count = 0;
 
-void GPU_upload_singular_element(UIContainer * cs, UIElement * el, int * ui_el_count, int * el_count)
+void GPU_upload_singular_element(UIContainer * cs, UIElement * el, int * el_count)
 {
     int ec = *el_count;
     
@@ -1373,20 +1336,17 @@ void GPU_upload_singular_element(UIContainer * cs, UIElement * el, int * ui_el_c
     mat4 mat = compose_2d_transform(text_tr, el->angle, scale);
     uint32_t visible = el->visible;
 
-    float scale_screen = compute_ui_scale(UI_SCALE_WIDTH, UI_SCALE_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT);
     vec2 tr = el->translation;
     tr.x *= screen_scale_x;
     tr.y *= screen_scale_y;
     vec2 tr_scale = el->scale;
     tr_scale.x *= screen_scale_x;
     tr_scale.y *= screen_scale_y;
-    mat4 mat_screen = compose_2d_transform(tr, el->angle, tr_scale);
-    uint32_t hovered = 0;
     vec2 local = vec2_sub((vec2){MOUSE_X, MOUSE_Y}, text_tr);
     local.x *= 1.0f/el->scale.x;
     local.y *= 1.0f/el->scale.y;
 
-    if (el->uID == EDITOR_SETTINGS.selected_ui_element_id && el->menu == EDITOR_SETTINGS.selected_ui_menu_id)
+    if ((int)el->uID == EDITOR_SETTINGS.selected_ui_element_id && el->menu == EDITOR_SETTINGS.selected_ui_menu_id)
     {
         UI_GPU[ec].state = UISTATE_SELECTED;
     }
@@ -1453,7 +1413,7 @@ void upload_parent_container(UIElement * el, UIContainer * cs, UIElement * els, 
             {
                 UI_GPU[*el_count].container_id = -1;
             }
-            GPU_upload_singular_element(cs, pel, &ui_element_count, el_count);
+            GPU_upload_singular_element(cs, pel, el_count);
 
         }
     }
@@ -1468,7 +1428,7 @@ void GPU_upload_ui_elements()
     int tb_count = 0;
 
     size_t container_count = 0; 
-    for (int i = 0; i < MENUS.count; i++)
+    for (size_t i = 0; i < MENUS.count; i++)
     {
         for (int j = 0; j < MAX_UI_CONTAINERS; j++)
         {
@@ -1494,7 +1454,7 @@ void GPU_upload_ui_elements()
             return;
         }
     }
-    for (int i = 0; i < container_ids_cap; i++)
+    for (size_t i = 0; i < container_ids_cap; i++)
     {
         container_ids[i] = -1;
     }
@@ -1502,10 +1462,10 @@ void GPU_upload_ui_elements()
     
     size_t offset = 0;
     ui_element_count = 0;
-    for (int i = 0; i < MENUS.count; i++)
+    for (size_t i = 0; i < MENUS.count; i++)
     {
 
-        if (!EDITOR_SETTINGS.UI && i != PERFORMANCE_OVERLAY_MENU) continue;
+        if (!EDITOR_SETTINGS.UI && (int)i != PERFORMANCE_OVERLAY_MENU) continue;
 
         UIElement * els = ms[i].elements;
         TextBox * tbs = ms[i].text_boxes;
@@ -1525,7 +1485,7 @@ void GPU_upload_ui_elements()
             {
                 UI_GPU[el_count].container_id = -1;
             }
-            GPU_upload_singular_element(cs, el, &ui_element_count, &el_count);
+            GPU_upload_singular_element(cs, el, &el_count);
         }
 
         for (int j = 0; j < MAX_UI_ELEMENTS; j++)
@@ -1547,7 +1507,7 @@ void GPU_upload_ui_elements()
             {
                 TB_GPU[tb_count].container_id = -1;
             }
-            GPU_upload_singular_text_box(cs, tb, &tb_count);
+            GPU_upload_singular_text_box(tb, &tb_count);
         }
         
         for (int j = 0; j < MAX_UI_CONTAINERS; j++)
@@ -1590,9 +1550,7 @@ void bind_dynamic_shader(int shader, bool probe_bake)
 {
     
     glUseProgram(DYNAMIC_SHADER[shader].program);
-    Material * mats = CAST_VEC(GLOBALS.materials, Material);
-    Image * images = CAST_VEC(GLOBALS.images, Image);
-    
+   
 
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D_ARRAY, SHADOW_MAP_FBO.depth_texture.i);
@@ -1729,11 +1687,10 @@ TransformGPU transforms[MAX_MESH_NODES * MAX_INSTANCES];
 int transform_count = 0; 
 int static_count = 0;
 int dynamic_count = 0;
-void upload_instance_data(int * draw_calls, int * in_off, int dc_counts[MAX_DRAW_COMMANDS], int dc_off[MAX_DRAW_COMMANDS], int * draw_command_cnt, DrawCommand * dcs, MeshNodeSSBO * mn_data, uint8_t * instance_ptr, int current_frame_offset)
+void upload_instance_data(int * draw_calls, int * in_off, int * draw_command_cnt, DrawCommand * dcs, MeshNodeSSBO * mn_data)
 {
 
     int i = 0;
-    int current_mat = -1;
     *in_off = 0;
     *draw_calls = 0;
     Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
@@ -1795,7 +1752,6 @@ void upload_instance_data(int * draw_calls, int * in_off, int dc_counts[MAX_DRAW
         {
 
 
-            int current_instance = i;
 
             current_command->array_offset = arr;
             current_command->element_offset = el;
@@ -1863,8 +1819,6 @@ void draw_arrays_elements(ShaderProgram * s, int start_arr, size_t start_array_o
 void write_point_light_shadows()
 {
     Light * lights = CAST_VEC(GLOBALS.lights, Light);
-    MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
-    Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
 
     float yaws[6] = {0, M_PI, M_PI, M_PI, M_PI / 2.0f + M_PI, M_PI / 2.0f};
     float pitches[6] = {0, 0, M_PI / 2.0f, -M_PI / 2.0f, 0, 0};
@@ -1890,7 +1844,7 @@ void write_point_light_shadows()
         0
     );
     mat4 proj = make_projection(90, 1, 0.05f, 100.0f);
-    for (int i = 0; i < GLOBALS.lights.count; i++)
+    for (size_t i = 0; i < GLOBALS.lights.count; i++)
     {
 
         Light * l = &lights[i];
@@ -1955,10 +1909,6 @@ void write_point_light_shadows()
 
             compute_camera_basis(&sky_cam, sky_cam.yaw, sky_cam.pitch, 0, flips[j]);
 
-            vec3 target = vec3_add(
-                pos,
-                sky_cam.forward
-            );
 
             mat4 view = make_look_at(
                 &sky_cam,
@@ -1998,9 +1948,6 @@ void upload_instances()
     
     Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
     MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
-    Material * mats = CAST_VEC(GLOBALS.materials, Material);
-
-    GLTFSkin * skins = CAST_VEC(GLOBALS.skins, GLTFSkin);
 
     transform_count = 0;
     static_count = 0;
@@ -2015,8 +1962,6 @@ void upload_instances()
         if (mn->mesh == -1 || mn->free) continue;
         Mesh * m = &meshes[mn->mesh];
         if (!m->static_mesh) continue;
-        SubMesh * sms = CAST_VEC(m->submeshes, SubMesh);
-        SubMesh * sm = &sms[dc->sm_id];
         if (mn->skin != -1)
         {
             
@@ -2050,8 +1995,6 @@ void upload_instances()
         if (mn->mesh == -1 || mn->free) continue;
         Mesh * m = &meshes[mn->mesh];
         if (m->static_mesh) continue;
-        SubMesh * sms = CAST_VEC(m->submeshes, SubMesh);
-        SubMesh * sm = &sms[dc->sm_id];
 
         if (mn->skin != -1)
         {
@@ -2106,10 +2049,6 @@ void render_all_draw_commands(bool probe_bake)
     glBindBuffer(GL_ARRAY_BUFFER, INSTANCE_VBO);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, MAIN_EBO);
 
-    Material * mats = CAST_VEC(GLOBALS.materials, Material);
-    Image * images = CAST_VEC(GLOBALS.images, Image);
-    int current_mat = 0;
-    bool currently_static = false;
 
     glEnable(GL_BLEND);
     glBlendEquation(GL_FUNC_ADD);
@@ -2239,7 +2178,6 @@ void determine_closest_rprobes()
     int num_probes = GLOBALS.scene_data.reflection_probes.count;
     
     ReflectionProbe * rprobes = CAST_VEC(GLOBALS.scene_data.reflection_probes, ReflectionProbe);
-    const float MAX_DIST = 20.0f;
     for (int i = 0; i < num_probes; i++)
     {
         ReflectionProbe * p = &rprobes[i];
@@ -2252,7 +2190,7 @@ void determine_closest_rprobes()
             continue;
         }
         
-        for (int j = 0; j < RPROBE_UBO_DATA.probe_count; j++)
+        for (size_t j = 0; j < RPROBE_UBO_DATA.probe_count; j++)
         {
             if (distances[j] > longest)
             {
@@ -2278,8 +2216,6 @@ ShadowmapUBO SHADOWMAP_FRAME_DATA;
 void render_to_cubemap_face(Camera * rprobe_cam, GLuint render_fbo, int render_width, int render_height, bool probe_bake)
 {
     
-    Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
-    MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
     glBeginQuery(GL_TIME_ELAPSED, cull_queries[current_query_frame]);
     update_scene_nodes();
     update_skin_matrices();
@@ -2368,7 +2304,7 @@ void render_to_cubemap_face(Camera * rprobe_cam, GLuint render_fbo, int render_w
     if (draw_dirty)
     {
         create_and_sort_draw_commands(&draw_command_count, DRAW_COMMANDS);
-        upload_instance_data(&draw_call_count, &instance_offset, draw_command_counts, draw_command_offsets, &draw_command_count, DRAW_COMMANDS, &mesh_node_data_gpu, instance_vbo_ptr, 0);
+        upload_instance_data(&draw_call_count, &instance_offset, &draw_command_count, DRAW_COMMANDS, &mesh_node_data_gpu);
         draw_dirty = false;
         
     }
@@ -2938,7 +2874,7 @@ void render_tree(BVHNode * nodes, BVHNode * node, mat4 tr, DebugVertex * points,
         
         DebugVertex * v = &points[*count];
         AABB a = transform_aabb_by_model_matrix(node->aabb, tr);
-        aabb_to_vertices(v, &a, (vec3){0,0,0});
+        aabb_to_vertices(v, &a);
         for (int j = 0; j < 24; j++)
         {
             v[j].color = vec3_lerp(start_color, end_color, (float)depth / max_depth);
@@ -3040,7 +2976,7 @@ void render_probe_volume(ProbeVolume * pv, bool audio)
                     aabb.center = current_pos;
                     aabb.extents = (vec3){EDITOR_APROBE_SIZE, EDITOR_APROBE_SIZE, EDITOR_APROBE_SIZE};
                     if (DEBUG_LINE_COUNT + 24 >= DEBUG_LINES_MAX) break;
-                    aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &aabb, (vec3){0,0,0});
+                    aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &aabb);
                     for (int j = 0; j < 24; j++)
                     {
 
@@ -3062,7 +2998,7 @@ void render()
 
     if (RENDER_FENCE[current_frame] != NULL)
     {
-        GLenum waitReturn = glClientWaitSync(RENDER_FENCE[current_frame], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
+        glClientWaitSync(RENDER_FENCE[current_frame], GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
 
         glDeleteSync(RENDER_FENCE[current_frame]);
         RENDER_FENCE[current_frame] = NULL;
@@ -3149,20 +3085,12 @@ void render()
     {
         
         glUseProgram(WIREFRAME_SHADER.program);
-        ConvexHull * hull = CAST_VEC(player.mesh.hulls, ConvexHull);
-        SceneData * sd = &GLOBALS.scene_data;
-        BVHNode * nodes = CAST_VEC(sd->bvh_nodes, BVHNode);
-
-        Mesh * meshes = CAST_VEC(GLOBALS.meshes, Mesh);
         MeshNode * mns = CAST_VEC(GLOBALS.mesh_nodes, MeshNode);
 
-        LightmapData * ld = &GLOBALS.scene_data.lightmap_data;
 
 
-        UVIsland * islands = CAST_VEC(ld->islands, UVIsland);
-        Vector points;
 
-        if (EDITOR_SETTINGS.mesh_node_menu_open && EDITOR_SETTINGS.selected_mn_id >= 0 && EDITOR_SETTINGS.selected_mn_id < GLOBALS.mesh_nodes.count)
+        if (EDITOR_SETTINGS.mesh_node_menu_open && EDITOR_SETTINGS.selected_mn_id >= 0 && EDITOR_SETTINGS.selected_mn_id < (int)GLOBALS.mesh_nodes.count)
         {
             
             MeshNode * mn = &mns[EDITOR_SETTINGS.selected_mn_id];
@@ -3181,7 +3109,7 @@ void render()
 
 
             AudioPortal * portals = CAST_VEC(GLOBALS.audio_portals, AudioPortal);
-            for (int i = 0; i < GLOBALS.audio_portals.count; i++)
+            for (size_t i = 0; i < GLOBALS.audio_portals.count; i++)
             {
 
                 AudioPortal * p = &portals[i];
@@ -3189,7 +3117,7 @@ void render()
                 aabb.center = p->pos;
                 aabb.extents = (vec3){EDITOR_APORTAL_SIZE, EDITOR_APORTAL_SIZE, EDITOR_APORTAL_SIZE};
                 if (DEBUG_LINE_COUNT + 24 >= DEBUG_LINES_MAX) break;
-                aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &aabb, (vec3){0,0,0});
+                aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &aabb);
                 for (int j = 0; j < 24; j++)
                 {
                     DEBUG_LINES[DEBUG_LINE_COUNT + j].color = (vec3){0.2,0.6,1.0};
@@ -3210,7 +3138,7 @@ void render()
                 aabb.center = e->pos;
                 aabb.extents = (vec3){EDITOR_AUDIO_EMITTER_SIZE, EDITOR_AUDIO_EMITTER_SIZE, EDITOR_AUDIO_EMITTER_SIZE};
                 if (DEBUG_LINE_COUNT + 24 >= DEBUG_LINES_MAX) break;
-                aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &aabb, (vec3){0,0,0});
+                aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &aabb);
                 for (int j = 0; j < 24; j++)
                 {
                     DEBUG_LINES[DEBUG_LINE_COUNT + j].color = (vec3){1,0.6,0.7};
@@ -3246,14 +3174,14 @@ void render()
 
     
     
-        for (int i = 0; i < GLOBALS.lights.count; i++)
+        for (size_t i = 0; i < GLOBALS.lights.count; i++)
         {
             Light * l = &lights[i];
             AABB aabb;
             aabb.center = l->pos;
             aabb.extents = (vec3){EDITOR_LIGHT_SIZE, EDITOR_LIGHT_SIZE, EDITOR_LIGHT_SIZE};
             if (DEBUG_LINE_COUNT + 24 >= DEBUG_LINES_MAX) break;
-            aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &aabb, (vec3){0,0,0});
+            aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &aabb);
             for (int j = 0; j < 24; j++)
             {
                 DEBUG_LINES[DEBUG_LINE_COUNT + j].color = l->rgb;
@@ -3261,24 +3189,23 @@ void render()
             DEBUG_LINE_COUNT += 24;
         }
         ReflectionProbe * probes = CAST_VEC(GLOBALS.scene_data.reflection_probes, ReflectionProbe);
-        for (int i = 0; i < GLOBALS.scene_data.reflection_probes.count; i++)
+        for (size_t i = 0; i < GLOBALS.scene_data.reflection_probes.count; i++)
         {
 
             ReflectionProbe * probe = &probes[i];
             AABB aabb = probe->aabb;
             if (DEBUG_LINE_COUNT + 24 >= DEBUG_LINES_MAX) break;
-            aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &aabb, (vec3){0,0,0});
+            aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &aabb);
             for (int j = 0; j < 24; j++)
             {
                 DEBUG_LINES[DEBUG_LINE_COUNT + j].color = (vec3){0,1,0};
             }
             DEBUG_LINE_COUNT += 24;
 
-            AABB cap_pos;
             aabb.center = probe->capture_pos;
             aabb.extents = (vec3){EDITOR_LIGHT_SIZE, EDITOR_LIGHT_SIZE, EDITOR_LIGHT_SIZE};
             if (DEBUG_LINE_COUNT + 24 >= DEBUG_LINES_MAX) break;
-            aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &aabb, (vec3){0,0,0});
+            aabb_to_vertices(&DEBUG_LINES[DEBUG_LINE_COUNT], &aabb);
             for (int j = 0; j < 24; j++)
             {
                 DEBUG_LINES[DEBUG_LINE_COUNT + j].color = (vec3){0,1,1};
@@ -3289,19 +3216,21 @@ void render()
 
         // for now only displaying audio probe volumes
         ProbeVolume * pvs = CAST_VEC(GLOBALS.scene_data.audio_probe_volumes, ProbeVolume);
-        for (int i = 0; i < GLOBALS.scene_data.audio_probe_volumes.count; i++)
+        for (size_t i = 0; i < GLOBALS.scene_data.audio_probe_volumes.count; i++)
         {
             if (DEBUG_LINE_COUNT + 24 >= DEBUG_LINES_MAX) break;
             render_probe_volume(&pvs[i], true);
        
         }
         ProbeVolume * lpvs = CAST_VEC(GLOBALS.scene_data.lighting_probe_volumes, ProbeVolume);
-        for (int i = 0; i < GLOBALS.scene_data.lighting_probe_volumes.count; i++)
+        for (size_t i = 0; i < GLOBALS.scene_data.lighting_probe_volumes.count; i++)
         {
             if (DEBUG_LINE_COUNT + 24 >= DEBUG_LINES_MAX) break;
             render_probe_volume(&lpvs[i], false);
         }
+        // render_bvh(CAST_VEC(GLOBALS.scene_data.bvh_nodes, BVHNode), GLOBALS.scene_data.bvh_nodes.count, mat4_identity());
     
+        // render_bvh(CAST_VEC(CAST_VEC(GLOBALS.meshes, Mesh)[0].nodes, BVHNode), CAST_VEC(GLOBALS.meshes, Mesh)[0].nodes.count, CAST_VEC(GLOBALS.mesh_nodes, MeshNode)[0].global_matrix);
 
         glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(DebugVertex) * DEBUG_LINE_COUNT, DEBUG_LINES);
         glDrawArrays(GL_LINES, 0, DEBUG_LINE_COUNT);
@@ -3348,7 +3277,7 @@ void render()
         {
             pp_perm |= (1 << PP_LUT);
         }
-        for (int i = 0; i < PP_SHADER_VERSIONS; i++)
+        for (size_t i = 0; i < PP_SHADER_VERSIONS; i++)
         {
             if (pp_perm == POSTPROCESS_SHADER[i].perm)
             {
