@@ -42,7 +42,7 @@
  *
  * @section toc_sec Table of Contents
  * Most of the folders should be self-explanatory. However, specific important files should be noted.
- * - **core/engine_types.h**: This file holds nearly every type, struct, and enum in the engine, and many compile defines that are vitally important. A good starting point to understanding the systems, as it links everywhere.
+ * - **[Systems](topics.html)**: This section is a registry of most systems in the engine. Currently excluded are the animation, entity, and event systems which can be traversed via the [Data Structures](annotated.html).
  * - **@ref src/utilities**: This folder (except for the engine_utilities file) is self-contained, meaning that it is actually not specific to this engine. That means it can be used separately in other applications as well, and that's exactly what I have done.
  * - **@ref src/ui**: The UI system in Untitled is also actually self-contained. All relevant engine functions are found elsewhere for incapsulation purposes.
  * - **dynamic.vert + dynamic.frag**: These are the main ubershaders for the forward pass. They are named dynamic since they were originally only intended for dynamic Mesh%es.

@@ -24,7 +24,7 @@
 
 /**
  * @defgroup shader_structs_group Shader Structures
- * @brief Avoids polluting main C namespaces.
+ * @brief Avoids polluting main C namespaces. These are for shader-side structures.
  * @{
  */
 /** @} */
