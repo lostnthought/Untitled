@@ -7,6 +7,7 @@
 #include "core/camera.h"
 
 #include "utilities/mathf.h"
+#include <core/acceleration.h>
 
 #include "utilities/types.h"
 #include "utilities/utilities.h"

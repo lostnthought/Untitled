@@ -17,6 +17,8 @@
 #include "core/engine_types.h"
 #include "core/animation.h"
 #include "ui/fonts.h"
+#include <core/acceleration.h>
+#include <load/gltf.h>
 
 
 int master_frame = 0;

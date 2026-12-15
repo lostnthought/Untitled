@@ -12,6 +12,7 @@
 #include "utilities/mathf.h"
 #include "core/mesh.h"
 #include "uthash/uthash.h"
+#include <load/init.h>
 
 typedef struct WeldedVertexKey
 {

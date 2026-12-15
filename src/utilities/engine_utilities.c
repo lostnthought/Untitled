@@ -1,6 +1,7 @@
 
 
 #include "core/engine_types.h"
+#include "core/mesh.h"
 
 bool mn_inside_of_root_tree(MeshNode * mns, int check_id, int id)
 {

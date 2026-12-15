@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include "utilities/utilities.h"
 #include "ECS/entity_states.h"
+#include <core/mesh.h>
+#include <core/animation.h>
 
 
 State STATE_REGISTRY[MAX_ENTITY_STATES];

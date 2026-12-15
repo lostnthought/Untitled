@@ -6,6 +6,43 @@
 #ifndef ACCELERATION_H
 #define ACCELERATION_H
 #include "engine_types.h"
+#include "physics/physics.h"
+
+
+typedef struct Mesh Mesh;
+typedef struct MeshNode MeshNode;
+
+struct CollisionPoints;
+
+/**
+ * @brief Nodes for the acceleration structures of BVHs.
+ * @see Scene MeshNode BVH: Globals.scene_data.bvh_nodes
+ * @see Light BVH: Globals.scene_data.light_bvh.nodes
+ * @see Mesh MeshFace BVH: Mesh.nodes
+ * @see core/acceleration.c
+ */
+typedef struct BVHNode
+{
+
+    /**
+     * @name Relations
+     * @brief Children, parents, and IDs for related nodes for traversal.
+     * @{
+     */
+    int left; /**<Left child. -1 if empty.*/
+    int right; /**<Right child. -1 if empty.*/
+    int parent; /**<Parent. -1 if empty.*/
+    int index; /**<The index of the node inside of the array.*/
+    int next; /**<The pointer to the next node (either right child or parent's right child) for recursion-less traversal. See: assign_next_nodes().*/
+    /** @} */
+
+    AABB aabb; /**<The bounding box of all of this node's children.*/
+    size_t first_index; /**<The first index into the bvh_indices array.*/
+    size_t count; /**<How many children are inside this node.*/
+    float flux; /**<The total light flux of this node. Used for Light BVH importance sampling.*/
+    float emissive_flux; /**<The only-emissive flux. Used for Light BVH importance sampling.*/
+    
+} BVHNode;
 
 /**
  * @brief Checks if a ray intersects an aabb.

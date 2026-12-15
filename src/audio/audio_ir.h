@@ -91,6 +91,79 @@ typedef struct AudioScratchBuffers
 } AudioScratchBuffers;
 
 /**
+ * @brief The IR ::CONVOLVER_NODE used to process frames in the audio thread.
+ * @see init_audio_scratch_buffers()
+ * @see convolver_node_process_pcm_frames()
+ * @ingroup aprobe_group
+ */
+typedef struct ConvolverNode
+{
+
+    ma_node_base base; /**<miniaudio node base.*/
+    ma_mutex lock; /**<Unused mutex for the audio thread.*/
+    int block_size; /**<Currently 512.*/
+    int padded_len; /**<Currently 1024.*/
+    int complex_len; /**<(padded_len / 2) + 1*/
+    int tail_len; /**<Currently: = block_size*/
+    PartitionTable * ir; /**<The pointer to the new IR to convolve with.*/
+    PartitionTable * prev_ir; /**<The pointer to the previous IR we were convolving with.*/
+
+    fftwf_plan fwd_plan; /**<Forward plan used when convolving IR with current audio stream.*/
+    fftwf_plan bwd_plan; /**<Inverse plan used when convolving IR with current audio stream.*/
+
+    fftwf_complex * MONO_FWD; /**<Contains the output of the forward FFT of IR with current audio stream.*/
+    fftwf_complex * AUDIO_HISTORY[NUM_PARTITIONS_MAX]; /**<Contains the history of MONO_FWD up to NUM_PARTITIONS_MAX.*/
+    
+    fftwf_complex * PREV_SUM_L; /**<The complex multiply of the previous IR with the partitions.*/
+    fftwf_complex * PREV_SUM_R; /**<The complex multiply of the previous IR with the partitions.*/
+    fftwf_complex * SUM_L; /**<The complex multiply of the new IR with the partitions.*/
+    fftwf_complex * SUM_R; /**<The complex multiply of the new IR with the partitions.*/
+
+    int history_head; /**<Contains the current position in the audio history buffer.*/
+    
+    float * PREV_LEFT_OUT; /**<Contains the output of the inverse FFT of the previous IR with current audio stream.*/
+    float * PREV_RIGHT_OUT; /**<Contains the output of the inverse FFT of the previous IR with current audio stream.*/
+    float * LEFT_OUT; /**<Contains the output of the inverse FFT of the new IR with current audio stream.*/
+    float * RIGHT_OUT; /**<Contains the output of the inverse FFT of the new IR with current audio stream.*/
+
+    float * PREV_TAIL_LEFT; /**<Contains the tail of the previous IR.*/
+    float * PREV_TAIL_RIGHT; /**<Contains the tail of the previous IR.*/
+    float * TAIL_LEFT; /**<Contains the tail of the new IR.*/
+    float * TAIL_RIGHT; /**<Contains the tail of the new IR.*/
+
+    int crossfade_pos; /**<The amount of samples crossfaded so far.*/
+    bool crossfading; /**<Indicates if it is still crossfading between an old and new IR.*/
+    
+    
+} ConvolverNode;
+
+
+/**
+ * @brief Biquad filter. Used for audio probe baking.
+ * @see process_biquad()
+ */
+typedef struct {
+    float b0, b1, b2, a0, a1, a2;
+    float x1, x2, y1, y2;
+} Biquad;
+
+/**
+ * @brief Baked IR samples loaded in from binary into APV%s from ProbeVolume%s.
+ * @see bake_audio_probe_volume()
+ * @ingroup aprobe_group
+ */
+typedef struct AudioProbe
+{
+
+    size_t ir_length; /**<The amount of IR samples for this probe.*/
+    vec3 pos; /**<The world position of this probe.*/
+    float rt60[AUDIO_NUM_BANDS]; /**<The RT60 from schroeder integration.*/
+    float slope[AUDIO_NUM_BANDS]; /**<The slope from EDC.*/
+    float (* final_ir)[SH_MAX]; /**<The baked IR samples by 9 SH.*/
+    
+} AudioProbe;
+
+/**
  * @brief Rotates the SH.
  * @param OUT The array of rotated SH.
  * @param SH The input SH.

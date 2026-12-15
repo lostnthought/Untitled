@@ -7,9 +7,64 @@
 #define CAMERA_H
 
 #include "engine_types.h"
+#include "physics/physics.h"
+#include "core/mesh.h"
 
-extern Camera cam; ///< This is currently the player cam.
 
+struct PhysicsComponent;
+struct Light;
+/**
+ * @brief The structure uploaded to the GPU for providing render data for a Camera.
+ * @see ::CAM_UBO
+ */
+typedef struct CamData
+{
+    vec4 cam_pos; /**<The position of the Camera (padded).*/
+    vec4 cam_vel; /**<The velocity of the Camera (padded).*/
+    mat4 proj; /**<The projection matrix.*/
+    mat4 unjittered_proj; /**<The projection matrix without TAA jittering.*/
+    mat4 view; /**<The view matrix.*/
+    mat4 inv_proj; /**<The inverse projection matrix.*/
+    mat4 unjittered_inv_proj; /**<The inverse projection matrix without TAA jittering.*/
+    mat4 inv_view; /**<The inverse view matrix.*/
+} CamData;
+
+/**
+ * @brief The camera structure for players and entities.
+ * @see ::cam
+ * @see Player
+ * @see update_camera()
+ */
+typedef struct Camera
+{
+    vec3 forward, right, up, dir, target;
+    float yaw, pitch, roll;
+    CamData cam_data;
+    bool on_ground; /**<If the camera is on the ground. Used in resolve_collisions().*/
+} Camera;
+
+/**
+ * @brief The Player. 
+ * @details There can currently only be one Player, located in ::player.
+ * @see update_camera()
+ * @see process_input()
+ * @see update_audio_occlusion()
+ * @see audio_update()
+ */
+typedef struct Player
+{
+
+    float radius;          /**<The radius of the Player body.*/
+    float height;          /**<The height of the Player body.*/
+    bool sprinting;        /**<Currently unused flag for sprinting.*/
+    bool noclip;           /**<Enables flying (but not collisions).*/
+    Camera * cam;          /**<Player Camera.*/
+    PhysicsComponent * pc; /**<PhysicsComponent in ::PHYSICS_COMPONENTS.*/
+    vec3 pos;              /**<Currently anchors the Skeleton.*/
+    Skeleton skeleton;     /**<Player Skeleton.*/
+    Mesh mesh;             /**<The Mesh for the ConvexHull used for collisions (an AABB).*/
+    
+} Player;
 /**
  * @brief Makes an 4x4 orthographic matrix.
  * @param left The left dist.
@@ -100,7 +155,7 @@ void
     update_light_camera
     (
       Camera * lcam,
-      Light * light
+      struct Light * light
     );
 
 // TODO pass player instead of cam to this funciton.
@@ -166,6 +221,7 @@ void update_body_from_legs(LegIK * left_leg, LegIK * right_leg, vec3 intended_ve
  */
 void reset_skeleton(Skeleton * s, vec3 pos);
 
+struct CollisionPoints;
 bool collision(vec3 proposed, vec3 pts[3], CollisionPoints * p);
 
 #endif

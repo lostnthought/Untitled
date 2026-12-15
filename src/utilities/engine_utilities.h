@@ -4,6 +4,8 @@
 #include "core/engine_types.h"
 #include "utilities/mathf.h"
 #include "utilities/utilities.h"
+#include <core/mesh.h>
+
 
 static inline void start_timer(Timer* t) {
     t->start = SDL_GetPerformanceCounter();

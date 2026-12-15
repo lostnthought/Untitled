@@ -34,6 +34,7 @@
 #include "audio/audio.h"
 #include "audio/audio_ir.h"
 #include "ui/ui_callbacks.h"
+#include <load/gltf.h>
 
 
 

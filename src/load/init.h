@@ -7,11 +7,113 @@
 #define INIT_H
 #include <SDL2/SDL.h>
 #include <GL/glew.h>
+#include "audio/audio.h"
 #include "audio/audio_ir.h"
 #include "core/engine_types.h"
+#include "editor/editor.h"
 #include <stdbool.h>
+#include <physics/physics.h>
+#include <core/camera.h>
+#include <render/render.h>
+#include <light/lightmap.h>
+#include <core/mesh.h>
+#include <core/animation.h>
+#include <ecs/entity.h>
 
 
+/**
+ * @brief The data for the current scene. Stored in Globals. 
+ * @see init()
+ * @see init_globals()
+ * @see scene_load()
+ */
+typedef struct SceneData
+{
+
+    char name[256]; /**<Modifiable name of the scene.*/
+    AABB aabb;      /**<AABB over the entire scene.*/
+
+    /**
+     * @name BVH fields
+     * @brief The BVH over each MeshNode in the scene, updated each frame.
+     * @{
+     */
+    Vector bvh_nodes;
+    int bvh_indices_count;
+    size_t * bvh_indices;
+    /** @} */
+
+
+    Vector reflection_probes;      /**<ReflectionProbe%s in the scene.*/
+    Vector audio_probe_volumes;    /**<All of the AudioProbe% volumes, regardless of if they have been loaded yet.*/
+    Vector lighting_probe_volumes; /**<All of the lighting probe volumes, regardless of if they have been loaded yet.*/
+
+    LightBVH light_bvh; /**<The LightBVH, required for baking lighting.*/
+
+    /**
+     * @name Loaded LPV%s and APV%s.
+     * @brief The loaded ProbeVolume%s for both AudioProbe%s and lighting probes.
+     * @see load_lighting_pv().
+     * @see load_audio_pv().
+     * @{
+     */
+    APV LOADED_AUDIO_PV[MAX_AUDIO_PROBE_VOLUMES];       /**<Load slots for Audio ProbeVolume%s.*/
+    bool LOADED_AUDIO_PV_FLAG[MAX_AUDIO_PROBE_VOLUMES]; /**<Flags that indicate if the slot is loaded.*/
+    LPV LOADED_LIGHTING_PV[LPV_SLOTS];                  /**<Load slots for lighting ProbeVolume%s.*/
+    bool LOADED_LIGHTING_PV_FLAG[LPV_SLOTS];            /**<Flags that indicate if the slot is loaded.*/
+    char LPV_PATH[256];                                 /**<Path to binary file with lighting ProbeVolume%s.*/
+    FILE * LPV_FILE;                                    /**<FILE pointer to the opened binary file.*/
+    char APV_PATH[256];                                 /**<Path to binary file with Audio ProbeVolume%s.*/
+    FILE * APV_FILE;                                    /**<FILE pointer to the opened binary file.*/
+    /** @} */
+
+    LightmapData lightmap_data; /**<The loaded lightmap and lightmap configuration for the scene.*/
+   
+    
+} SceneData;
+
+/**
+ * @brief Global settings and structures for each system in the engine. 
+ * @see SceneData
+ * @see init_globals()
+ * @see scene_load()
+ * @todo rename noclip
+ * @todo change world min and size
+ * @todo remove probe spacing - should no longer be needed, use resolution
+ */
+typedef struct Globals
+{
+    
+    bool lights_dirty;             /**<If lights need to be reuploaded.*/
+    bool noclip;                   /**<If collision is enabled.*/
+    bool keyboard_locked;          /**<If the keyboard is unlocked to register text events in the editor UI.*/
+    int msaa_samples;              /**<How many samples our multisampled textures are using.*/
+    vec3 world_min;                /**<Unused but uploaded to main shader.*/
+    vec3 world_size;               /**<Unused but uploaded to main shader.*/
+    ivec3 probe_tex_size;          /**<The texture size for lighting probes.*/
+    float probe_spacing;           /**<The spacing between lighting probes.*/
+
+    /**
+     * @name Engine Structure Arrays.
+     * @brief Each main system that is in Vector%s is here.
+     * @{
+     */
+    Vector meshes;                 /**<Mesh%es.*/
+    Vector mesh_nodes;             /**<MeshNode%s.*/
+    Vector skins;                  /**<GLTFSkin%s.*/
+    Vector assets;                 /**<Asset%s.*/
+    Vector materials;              /**<Material%s.*/
+    Vector images;                 /**<Image%s.*/
+    Vector lights;                 /**<Light%s.*/
+    Vector audio_portals;          /**<AudioPortal%s.*/
+    Vector vertex_layouts;         /**<VertexLayout%s.*/
+    struct AudioProbe * audio_probes;     /**<A scratch buffer used when baking AudioProbe%s.*/
+    /** @} */
+
+    uint32_t * mesh_light_indices; /**<Buffer used when calling determine_light_visibility_per_mesh.*/
+    SceneData scene_data;          /**<SceneData that is more-so scene specific.*/
+
+} Globals;
 
 /**
  * @name Important Runtime Variables 
@@ -36,6 +138,7 @@ extern const vec3 left_leg_offset;
 extern const vec3 right_leg_offset;
 extern bool right_leg_moving;
 extern bool NUKLEAR_HOVERED;
+struct EditorSettings;
 extern EditorSettings EDITOR_SETTINGS;
 extern size_t meshes_in_frame[MAX_MESH_NODES];
 extern size_t meshes_this_frame;
@@ -95,6 +198,7 @@ extern HRTFThreadData HRTF_TD;
 extern float BAND_IMPULSES[AUDIO_NUM_BANDS][AUDIO_KERNEL_SIZE];
 /** @} */
 
+struct AudioEmitter;
 extern AudioEmitter * FOOTSTEP_EMITTER;
 extern AudioEmitter AUDIO_EMITTERS[MAX_AUDIO_EMITTERS];
 
@@ -453,6 +557,10 @@ extern Manifold MANIFOLDS[MAX_MANIFOLDS];
 #define MAX_ANIMATION_COMPONENTS 256
 extern AnimationComponent ANIMATION_COMPONENTS[MAX_ANIMATION_COMPONENTS];
 /** @} */
+
+extern Globals GLOBALS; /**<Engine Globals*/
+extern Camera cam; /**<The Camera attached to the Player.*/
+extern Camera LIGHT_CAM[MAX_DIRECTIONAL_LIGHTS]; /**<::DIRECTIONAL_LIGHT Camera%s for shadowmaps*/
 
 
 static const Light default_light =

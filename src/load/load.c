@@ -10,6 +10,9 @@
 #include "audio/audio.h"
 #include "ui/fonts.h"
 #include "editor/editor.h"
+#include <core/mesh.h>
+#include <core/acceleration.h>
+#include <load/gltf.h>
 
 
 

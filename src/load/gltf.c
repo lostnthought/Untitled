@@ -15,6 +15,7 @@
 #include "nuklear/nuklear_sdl_gl3.h"
 #include "cJSON/cJSON.h"
 #include "utilities/utilities.h"
+#include <load/gltf.h>
 
 static int comp_count(const char *type) {
     if (!type) return 1;

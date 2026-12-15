@@ -214,6 +214,7 @@ static const float AUDIO_BAND_FREQ[] = {125.0f, 250.0f, 500.0f, 1000.0f, 2000.0f
 #define LPV_PADDED_COUNT (PROBE_VOLUME_WIDTH * PROBE_VOLUME_HEIGHT * PROBE_VOLUME_DEPTH_PADDED)
 /** @} */
 
+struct AudioProbe; 
 
 
 /**
@@ -354,81 +355,6 @@ typedef PartitionTableChannel PartitionTable[2];
 
 
 /**
- * @brief The IR ::CONVOLVER_NODE used to process frames in the audio thread.
- * @see init_audio_scratch_buffers()
- * @see convolver_node_process_pcm_frames()
- * @ingroup aprobe_group
- */
-typedef struct ConvolverNode
-{
-
-    ma_node_base base; /**<miniaudio node base.*/
-    ma_mutex lock; /**<Unused mutex for the audio thread.*/
-    int block_size; /**<Currently 512.*/
-    int padded_len; /**<Currently 1024.*/
-    int complex_len; /**<(padded_len / 2) + 1*/
-    int tail_len; /**<Currently: = block_size*/
-    PartitionTable * ir; /**<The pointer to the new IR to convolve with.*/
-    PartitionTable * prev_ir; /**<The pointer to the previous IR we were convolving with.*/
-
-    fftwf_plan fwd_plan; /**<Forward plan used when convolving IR with current audio stream.*/
-    fftwf_plan bwd_plan; /**<Inverse plan used when convolving IR with current audio stream.*/
-
-    fftwf_complex * MONO_FWD; /**<Contains the output of the forward FFT of IR with current audio stream.*/
-    fftwf_complex * AUDIO_HISTORY[NUM_PARTITIONS_MAX]; /**<Contains the history of MONO_FWD up to NUM_PARTITIONS_MAX.*/
-    
-    fftwf_complex * PREV_SUM_L; /**<The complex multiply of the previous IR with the partitions.*/
-    fftwf_complex * PREV_SUM_R; /**<The complex multiply of the previous IR with the partitions.*/
-    fftwf_complex * SUM_L; /**<The complex multiply of the new IR with the partitions.*/
-    fftwf_complex * SUM_R; /**<The complex multiply of the new IR with the partitions.*/
-
-    int history_head; /**<Contains the current position in the audio history buffer.*/
-    
-    float * PREV_LEFT_OUT; /**<Contains the output of the inverse FFT of the previous IR with current audio stream.*/
-    float * PREV_RIGHT_OUT; /**<Contains the output of the inverse FFT of the previous IR with current audio stream.*/
-    float * LEFT_OUT; /**<Contains the output of the inverse FFT of the new IR with current audio stream.*/
-    float * RIGHT_OUT; /**<Contains the output of the inverse FFT of the new IR with current audio stream.*/
-
-    float * PREV_TAIL_LEFT; /**<Contains the tail of the previous IR.*/
-    float * PREV_TAIL_RIGHT; /**<Contains the tail of the previous IR.*/
-    float * TAIL_LEFT; /**<Contains the tail of the new IR.*/
-    float * TAIL_RIGHT; /**<Contains the tail of the new IR.*/
-
-    int crossfade_pos; /**<The amount of samples crossfaded so far.*/
-    bool crossfading; /**<Indicates if it is still crossfading between an old and new IR.*/
-    
-    
-} ConvolverNode;
-
-
-/**
- * @brief An AudioEmitter that plays audio possibily from a certain position or at a certain time.
- * @see audio/audio.c
- * @see ::AUDIO_EMITTERS
- * @ingroup audio_group
- */
-typedef struct AudioEmitter
-{
-
-    char path[256]; /**<The path to the sound.*/
-    uint32_t id; /**<The static ID of the AudioEmitter inside of ::AUDIO_EMITTERS.*/
-    ma_sound sound_obj; /**<The miniaudio sound obj.*/
-    ma_lpf_node lpf_node; /**<The low pass filter for this emitter.*/
-    float current_cutoff; /**<The current low pass cutoff.*/
-    float base_volume; /**<The starting volume.*/
-    float current_volume; /**<The current volume.*/
-    float current_distance; /**<The current distance from listener.*/
-    vec3 pos; /**<The position of the AudioEmitter .*/
-    vec3 virtual_pos; /**<The position that we spatialize the emitter at (for example: at the corner instead of behind the wall)*/
-    bool is_loaded; /**<If the emitter is loaded in miniaudio.*/
-    bool is_occludable; /**<If the AudioEmitter can be occluded and needs to go through the AudioPortal system.*/
-    bool is_loop; /**<If the AudioEmitter loops.*/
-    bool free; /**<Indicates if this AudioEmitter is empty or can be replaced.*/
-    
-} AudioEmitter;
-
-
-/**
  * @brief Gbuffer textures. Gbuffer is unused currently as it is has been repurposed as a depth-only pass but is toggleable.
  */
 typedef enum GBufferTextureNames
@@ -540,179 +466,6 @@ typedef enum MenuNames
     MENU_MAIN, MENU_MN, MENU_MATERIAL, MENU_LIGHT, MENU_ENT, MENU_TEXT, MENU_UI, MENU_AUDIO, MENU_LPROBE, MENU_AINST, MENU_MAX
 } MenuNames;
 
-/**
- * @brief Editor settings and engine global variables that can be changed through the editor. Also houses flags and indices for the editor UI.
- * @see editor/editor.c
- * @ingroup editor_group
- */
-typedef struct EditorSettings
-{
-
-    /**
-     * @name Debug View Selection
-     * @brief Changes branches in main and postprocess shaders.
-     * @see render/dynamic.frag
-     * @see render/postprocess.frag
-     * @{
-     */
-    DebugView current_debug_view; 
-    PostprocessDView pp_dview;
-
-    /**
-     * @name Menu Toggles
-     * @brief Toggles editor menus.
-     * @see render_editor_menu()
-     * @{
-     */
-    bool editor_menu_open;
-    bool editor_mode;
-    bool mesh_node_menu_open;
-    bool material_menu_open;
-    bool light_menu_open;
-    bool main_menu_open;
-    bool entity_menu_open;
-    bool text_menu_open;
-    bool audio_menu_open;
-    bool selection_menu_open;
-    bool lprobe_menu_open;
-    bool ui_menu_open;
-    bool asset_instance_menu_open;
-    bool opening_menu;
-    /** @} */
-
-    SelectionMode SELMODE;
-
-    bool element_drag_mode;
-    bool text_box_drag_mode;
-
-    /**
-     * @name Rendering Toggles
-     * @brief Toggles for individual rendering settings that change the rendering loop.
-     * @see render_main_menu()
-     * @{
-     */
-    bool SSAO;
-    bool SSR;
-    bool DOF;
-    bool MBLUR;
-    bool TAA;
-    bool BLOOM;
-    bool MSAA;
-    bool VSYNC;
-    bool NOISE;
-    bool LUT;
-    bool ACES;
-    bool UI;
-    bool FULL_GBUFFER;
-    /** @} */
-
-    /**
-     * @name Depth of field options
-     * @brief Changes the parameters for DOF.
-     * @see render_main_menu()
-     * @see render/coc.frag
-     * @see render/postprocess.frag
-     * @{
-     */
-    bool dof_expanded;
-    float DOF_fstop;
-    float DOF_focal_length;
-    float DOF_sensor_height;
-    float DOF_max_blur_radius;
-    /** @} */
-
-    bool wireframe_toggled; /**<Shows wireframes around many structures: Light%s, ReflectionProbe%s, AudioProbe%s, AudioPortal%s, AABB%s, etc.*/
-
-    /**
-     * @brief Tracks rendering dimensions in editor menu.
-     * @see render_main_menu()
-     * @{
-     */
-    int res_width;
-    int res_height;
-    /** @} */
-
-    /**
-     * @name Selected IDs
-     * @brief Tracks selected ids for many engine structures.
-     * @see core/input.c
-     * @{
-     */
-    int selected_material_mn_id;
-    int selected_sm_id;
-    int selected_gltf_file_id;
-    int selected_rprobe_file_id;
-    int selected_asset_id;
-    int selected_light_id;
-    int selected_mn_id;
-    int selected_ent_id;
-    int selected_text_id;
-    int selected_audio_emitter_id;
-    int selected_audio_portal_id;
-    int selected_audio_probe_volume_id;
-    int selected_lighting_probe_volume_id;
-    int selected_fullscreen_option;
-    int current_fullscreen_option;
-    int selected_ui_element_id;
-    int selected_ui_menu_id;
-    int selected_ui_action_id;
-    int selected_ui_hover_id;
-    int selected_asset_instance_id;
-    int selected_asset_instance_mn_id;
-    int selected_r_probe;
-    /** @} */
-
-    vec3 rotation_axis; /**<The rotation axis for rotation operations in the editor.*/
-    float rotation_angle; /**<The current angle for rotation operations in the editor.*/
-    
-    /**
-     * @name PV Overlay
-     * @brief Toggles debug overlays for the OBB%s for ProbeVolume%s.
-     * @{
-     */
-    bool audio_probe_volume_overlay;
-    bool lighting_probe_volume_overlay;
-    /** @} */
-
-    /**
-     * @name Light menu options
-     * @brief Handles various lighting and lightmap options.
-     * @see render_light_menu()
-     * @see light/lightmap.c
-     * @{
-     */
-    int lm_iterations; /**<The amount of iterations to bake a lightmap.*/
-    int probe_iterations; /**<The amount of iterations to bake each probe.*/
-    float texels_per_uv_unit; /**<Controls the texel density of the uv lightmapper.*/
-    float ao_threshold; /**<Controls the distance threshold for AO detection.*/
-    int ao_iterations; /**<Controls how many iterations per lightmap iteration perform the AO check.*/
-    bool mfactor_enabled; /**<Controls how many iterations per lightmap iteration perform the AO check.*/
-    float mfactor; /**<Controls how many iterations per lightmap iteration perform the AO check.*/
-    /** @} */
-
-    int audio_probe_iterations; /**<The amount of iterations (sample rays) to bake per AudioProbe.*/
-    int audio_probe_bounces; /**<The amount of bounces to accept per AudioProbe iteration.*/
-
-    float render_framerate_target; /**<The target framerate for rendering and processing ui events (a cap).*/
-
-    float reverb_wet; /**<Controls the volume of the reverb signal.*/
-    float volume; /**<Controls the engine volume.*/
-        
-    /**
-     * @name OBB Axis
-     * @brief Handles OBB rotation (mainly for LPV%s and APV%s).
-     * @{
-     */
-    float obb_axis_x_angle;
-    float obb_axis_y_angle;
-    float obb_axis_z_angle;
-    /** @} */
-
-    AABB lm_aabb; /**<The AABB that sizes the current lightmap in world space.*/
-
-    size_t undo_stack_max_byte_size; /**<The maximum memory value for the Undo stack.*/
-    
-} EditorSettings;
 
 
 /**
@@ -854,107 +607,6 @@ typedef struct Trigger
     
 } Trigger;
 
-
-/**
- * @brief Points that track collision data such as direction, penetration depth, and more to generate Manifold%s and resolve impulses.
- * @see Manifold
- * @see ::MANIFOLDS
- * @see physics/physics.c
- * @ingroup physics_group
- */
-typedef struct CollisionPoints
-{
-
-    vec3 a; /**<Furthest point of A into B.*/
-    vec3 b; /**<Furthest point of B into A.*/
-    size_t index_a;
-    size_t index_b;
-    vec3 normal; /**<The collision normal from B into A*/
-    vec3 tangent; /**<The tangent used for frictional impulse resolution*/
-    float d; /**<Length of B-A.*/
-    bool collision;
-
-    /**
-     * @name Components
-     * @brief The PhysicsComponent%s and their respective MeshNode%s.
-     * @note -1 is empty for MeshNode%s
-     * @note NULL is empty for PhysicsComponent%s
-     * @{
-     */
-    PhysicsComponent * pcA;
-    int mnA;
-    PhysicsComponent * pcB;
-    int mnB;
-    /** @} */
-
-    /**
-     * @name Manifold Data
-     * @brief These track Manifold metadata over frames to check equivalency later.
-     * @{
-     */
-    int incident_face;
-    int reference_face;
-    int edge_a;
-    int edge_b;
-    /** @} */
-    
-    /**
-     * @name Impulses
-     * @brief Persistent impulses used over iterations in the solver.
-     * @{
-     */
-    float normal_impulse;
-    float bias_impulse;
-    float tangent_impulse;
-    /** @} */
-
-    
-} CollisionPoints;
-
-
-
-
-/**
- * @brief Persistent Manifold%s that track collisions and how to resolve them.
- * @remark Stored in ::MANIFOLDS.
- * @see physics/physics.c
- * @ingroup physics_group
- */
-typedef struct Manifold
-{
-
-    /**
-     * @name Components
-     * @brief The PhysicsComponent%s and their respective MeshNode%s. Stored to check for matches.
-     * @note -1 is empty for MeshNode%s
-     * @note NULL is empty for PhysicsComponent%s
-     * @{
-     */
-    PhysicsComponent *a;
-    int mnA;
-    PhysicsComponent *b;
-    int mnB;
-    /** @} */
-
-    CollisionPoints contacts[4]; /**<The collision contacts.*/
-    int count; /**<The amount of valid contacts.*/
-
-    bool processed; /**<Tracks if a Manifold has been processed this frame yet.*/
-    bool free; /**<Tracks if a Manifold can be replaced.*/
-
-    float deepest; /**<Current deepest contact for a search.*/
-
-} Manifold;
-
-// each lightmap texel gets a patch
-// triangles link to uv lightmap triangles
-// on import build adjacency map for triangles
-// then find coplanar faces within some epsilon and then create surfaces with tri lists
-// from there create uv islands for each surface and wrap
-// then bake lighting
-
-
-
 /**
  * @brief Performance query types used to profile the render loop.
  * @see main()
@@ -976,69 +628,6 @@ typedef enum PerformanceQueryTypes
     PQUERY_MAX
 
 } PerformanceQueryTypes;
-
-
-/**
- * @brief Convex Hulls that are generated via incremental hull for non-static meshes. Used for collision.
- * @see Mesh
- * @see init_mesh()
- * @ingroup physics_group
- */
-typedef struct ConvexHull
-{
-
-    Vector vertices; /**<Point%s that initially copy the Mesh vertices but then are deduplicated and modified in incremental_hull().*/
-    Vector faces; /**<MeshFace%s that initially copy the Mesh faces but then are modified in incremental_hull().*/
-    Vector hull_faces; /**<HullFace%s that are generated after incremental_hull() that combine contiguous triangles into singular faces. Used for manifold clipping.*/
-    vec3 centroid; /**<The center of the hull.*/
-    AABB aabb; /**<The bounding box of the hull.*/
-
-} ConvexHull;
-
-/**
- * @brief Groups of contiguous triangles with the same plane that are combined via jarvis marching.
- * @see compute_hull_faces()
- * @see compute_mesh_hulls()
- * @ingroup physics_group
- */
-typedef struct TriangleGroup {
-
-    vec3 normal; /**<The group's normal.*/
-    vec3 ref_point; /**<A point on the plane.*/
-    Vector indices; /**<size_t indices of each MeshFace that indexes into ConvexHull.faces.*/
-
-} TriangleGroup;
-
-
-/**
- * @brief Nodes for the acceleration structures of BVHs.
- * @see Scene MeshNode BVH: Globals.scene_data.bvh_nodes
- * @see Light BVH: Globals.scene_data.light_bvh.nodes
- * @see Mesh MeshFace BVH: Mesh.nodes
- * @see core/acceleration.c
- */
-typedef struct BVHNode
-{
-
-    /**
-     * @name Relations
-     * @brief Children, parents, and IDs for related nodes for traversal.
-     * @{
-     */
-    int left; /**<Left child. -1 if empty.*/
-    int right; /**<Right child. -1 if empty.*/
-    int parent; /**<Parent. -1 if empty.*/
-    int index; /**<The index of the node inside of the array.*/
-    int next; /**<The pointer to the next node (either right child or parent's right child) for recursion-less traversal. See: assign_next_nodes().*/
-    /** @} */
-
-    AABB aabb; /**<The bounding box of all of this node's children.*/
-    size_t first_index; /**<The first index into the bvh_indices array.*/
-    size_t count; /**<How many children are inside this node.*/
-    float flux; /**<The total light flux of this node. Used for Light BVH importance sampling.*/
-    float emissive_flux; /**<The only-emissive flux. Used for Light BVH importance sampling.*/
-    
-} BVHNode;
 
 
 /**
@@ -1116,120 +705,14 @@ typedef struct ShadowmapUBO
 
 
 /**
- * @brief The structure uploaded to the GPU for providing render data for a Camera.
- * @see ::CAM_UBO
- */
-typedef struct CamData
-{
-    vec4 cam_pos; /**<The position of the Camera (padded).*/
-    vec4 cam_vel; /**<The velocity of the Camera (padded).*/
-    mat4 proj; /**<The projection matrix.*/
-    mat4 unjittered_proj; /**<The projection matrix without TAA jittering.*/
-    mat4 view; /**<The view matrix.*/
-    mat4 inv_proj; /**<The inverse projection matrix.*/
-    mat4 unjittered_inv_proj; /**<The inverse projection matrix without TAA jittering.*/
-    mat4 inv_view; /**<The inverse view matrix.*/
-} CamData;
-
-/**
  * @brief The structure uploaded to the GPU for providing the current resolution (fairly unused).
  * @see ::RENDER_UBO
  */
-typedef struct Render
+typedef struct RenderData
 {
     ivec4 resolution;
 
 } RenderData;
-
-/**
- * @brief The spring used for determining Skeleton positions and eventually neck trajectory.
- * @see update_skeleton()
- */
-typedef struct Spring
-{
-    float stiff; /**<Stiffness.*/
-    float damp; /**<Dampening.*/
-    vec3 velocity; /**<Velocity of this spring.*/
-    vec3 pos; /**<Position of the spring.*/
-    vec3 target; /**<Where the spring wants to move to based on Skeleton positions, before velocity is integrated.*/
-
-    float stiff_rot; /**<Stiffness for rotation.*/
-    float damp_rot; /**<Dampening for rotation.*/
-    vec3 rotation; /**<Current rotation of the spring.*/
-    vec3 angular_vel; /**<Current velocity for the rotation.*/
-    vec3 target_rot; /**<Where the spring is facing based on Skeleton positions.*/
-    
-} Spring;
-
-/**
- * @brief The controller for leg IKs for Skeleton%s.
- * @see update_skeleton()
- * @see move_foot()
- * @see update_body_from_legs()
- */
-typedef struct LegIK
-{
-
-    bool stepping; /**<If the leg is currently stepping.*/
-    bool stepping_off_ledge; /**<If the leg is over air.*/
-    vec3 pos; /**<Position of the foot.*/
-    vec3 start_pos; /**<Starting position of the foot.*/
-    vec3 target_pos; /**<Target position for the current step.*/
-    float duration; /**<The duration of the entire step.*/
-    float time; /**<The current time to linearly interpolate between start and target pos.*/
-    
-} LegIK;
-
-/**
- * @brief The controller for leg IKs for Skeleton%s.
- * @see update_skeleton()
- * @see move_foot()
- * @see update_body_from_legs()
- */
-typedef struct Skeleton
-{
-
-    /**
-     * @name Starting Measurements
-     * @brief Measurements for where the skeleton is at rest.
-     * @{
-     */
-    float pelvis_height; /**<Height from ground to pelvis.*/
-    float hip_height; /**<Height from ground to hip.*/
-    float neck_height; /**<Height from ground to neck.*/
-    float pelvis_hip_diff; /**<Height from pelvis to hip.*/
-    float neck_pelvis_diff; /**<Height from pelvis to neck.*/
-    float upper_leg_length; /**<Upper leg length.*/
-    float lower_leg_length; /**<Lower leg length.*/
-    /** @} */
-    vec3 q_left; /**<The current knee position for left leg.*/
-    vec3 q_right; /**<The current knee position for right leg.*/
-    vec3 p_left; /**<The current left foot position.*/
-    vec3 p_right; /**<The current right foot position.*/
-    vec3 left_hip_pos; /**<The left hip pos, offset by ::left_leg_offset.*/
-    vec3 right_hip_pos; /**<The right hip pos, offset by ::right_leg_offset.*/
-
-    Spring pelvis; /**<Pelvis Spring (target based on leg positions).*/
-    Spring neck; /**<Neck Spring (target based on pelvis).*/
-    LegIK left_leg; /**<Left leg.*/
-    LegIK right_leg; /**<Right leg.*/
-    
-} Skeleton;
-
-
-/**
- * @brief The camera structure for players and entities.
- * @see ::cam
- * @see Player
- * @see update_camera()
- */
-typedef struct Camera
-{
-    vec3 forward, right, up, dir, target;
-    float yaw, pitch, roll;
-    CamData cam_data;
-    bool on_ground; /**<If the camera is on the ground. Used in resolve_collisions().*/
-} Camera;
 
 
 /**
@@ -1258,32 +741,6 @@ typedef struct RProbeData
     RProbe probes[MAX_RPROBES];
     
 } RProbeData;
-
-
-/**
- * @brief Biquad filter. Used for audio probe baking.
- * @see process_biquad()
- */
-typedef struct {
-    float b0, b1, b2, a0, a1, a2;
-    float x1, x2, y1, y2;
-} Biquad;
-
-/**
- * @brief Baked IR samples loaded in from binary into APV%s from ProbeVolume%s.
- * @see bake_audio_probe_volume()
- * @ingroup aprobe_group
- */
-typedef struct AudioProbe
-{
-
-    size_t ir_length; /**<The amount of IR samples for this probe.*/
-    vec3 pos; /**<The world position of this probe.*/
-    float rt60[AUDIO_NUM_BANDS]; /**<The RT60 from schroeder integration.*/
-    float slope[AUDIO_NUM_BANDS]; /**<The slope from EDC.*/
-    float (* final_ir)[SH_MAX]; /**<The baked IR samples by 9 SH.*/
-    
-} AudioProbe;
 
 /**
  * @brief Simply stores the positions for audio probes during the bake.
@@ -1331,56 +788,6 @@ typedef enum LightType : uint32_t
 
 } LightType;
 
-/**
- * @brief The CPU side structure for Light%s.
- * @see ::Globals.lights
- * @see LightGPU
- * @see upload_lights()
- * @see build_light_bvh()
- */
-typedef struct Light
-{
-    
-    vec3 pos; /**<Position of light.*/
-    uint32_t entity_id; /**<Entity ID into ::ENTITIES.*/
-    
-    vec3 dir; /**<Direction for lights that are not #POINT_LIGHT%s.*/
-    float cone_angle; /**<Cone angle for #SPOT_LIGHT%s.*/
-
-    vec3 rgb; /**<Color of the light.*/
-    float penumbra; /**<Penumbra (opening) for #SPOT_LIGHT%s.*/
-
-    float intensity; /**<The intensity of the Light.*/
-    LightType light_type; /**<The type of Light.*/
-    float inner_angle; /**<Starting angle for #SPOT_LIGHT%s.*/
-    float outer_angle; /**<Outer angle for #SPOT_LIGHT%s.*/
-
-    float radius; /**<The radius of the Light. Computed via copy_light_to_gpu_light()*/
-    float threshold; /**<The threshold (how far a light reaches).*/
-    AABB area; /**<The physical area of #AREA_LIGHT%s.*/
-
-    bool sm_dirty; /**<If a point light needs a new shadowmap.*/
-    uint32_t layer; /**<Which layer a #DIRECTIONAL_LIGHT corresponds to in the ::SHADOW_MAP_FBO.*/
-
-    int mesh; /**<The MeshNode this corresponds to. Used when building light BVH in build_light_bvh().*/
-    int tri; /**<The MeshFace this corresponds to. Used when building light BVH in build_light_bvh().*/
-
-    float lum; /**<The luminosity for importance sampling.*/
-    float power; /**<The power for importance sampling.*/
-
-    /**
-     * @name Area Light Information
-     * @brief Vertex data for area lights used in importance sampling and when calling build_light_bvh(). In world space.
-     * @{
-     */
-    vec3 A; 
-    vec3 B; 
-    vec3 C; 
-    vec3 normal; 
-    float surface_area; /**<The surface area of the triangle.*/
-    /** @} */
-    
-} Light;
 
 
 /**
@@ -1423,22 +830,6 @@ typedef struct LightGPU
 #define LABEL_LEN 256 /**<The maximum label length of labels in a ComboLabel.*/
 
 /**
- * @brief The structure used for **some** dropdown abstractions in the Editor UI. 
- * @see editor/editor.c
- * @ingroup editor_group
- */
-typedef struct ComboLabel {
-
-    char buffer[MAX_TEX_LABELS][LABEL_LEN];
-    const char *ptrs[MAX_TEX_LABELS];
-    int selected;
-  
-    int item_to_id[MAX_TEX_LABELS];
-    int item_count;
-
-} ComboLabel;
-
-/**
  * @brief Alpha mode to determine Material blending. 
  */
 typedef enum AlphaMode
@@ -1446,57 +837,6 @@ typedef enum AlphaMode
     ALPHA_OPAQUE, ALPHA_MASK, ALPHA_BLEND
 } AlphaMode;
 
-/**
- * @brief The Materials parsed in from scene files that determine rendering pipeline setup, uploads, and ordering. 
- * @see MaterialGPU
- */
-typedef struct Material
-{
-
-    char name[256]; /**<The Material path.*/
-    int fwd_shader; /**<The corresponding forward rendering shader branch in ::DYNAMIC_SHADER.*/
-    int gbuffer_shader; /**<The corresponding gbuffer rendering shader branch in ::DEPTH_PRE_PASS_SHADER or ::DEPTH_PRE_PASS_SHADER_MSAA.*/
-    /**
-     * @name Color and PBR Factors
-     * @brief Factors used to change color and Material properties during rendering.
-     * @{
-     */
-    vec4 ka; /**<Ambient.*/
-    vec4 kd; /**<Diffuse.*/
-    vec4 ks; /**<Specular (unused).*/
-    vec4 ke; /**<Emissive.*/
-    float metallic;
-    float roughness;
-    float ao_strength;
-    float emissive_strength;
-    /** @} */
-
-    float absorption_coefficients[AUDIO_NUM_BANDS]; /**<How much audio is absorbed when hitting this Material.*/
-    float scattering_coefficients[AUDIO_NUM_BANDS]; /**<How much audio specularly reflects when hitting this Material.*/
-
-    /**
-     * @name Texture Indices
-     * @brief Texture indices into Globals.images.
-     * @{
-     */
-    int diffuse_tex;
-    int normal_tex;
-    int emissive_tex;
-    int arm_tex;
-    int ao_tex;
-    int mr_tex;
-    /** @} */
-
-    float normal_scale; /**<Unused - Used to determine how much of the texture normal to use.*/
-    AlphaMode alpha_mode; /**<Determines transparency.*/
-    float alpha_cutoff; /**<Used to discard transparent Material%s.*/
-
-    
-    bool double_sided; /**<If we should disable backface culling.*/
-    bool override_transparent; /**<If we are overriding transparency of this Material.*/
-    bool override_arm; /**<If we override the ARM texture and bind a dummy instead.*/
-    
-} Material;
 
 
 /**
@@ -1832,102 +1172,7 @@ typedef struct ClusterGPU
 } ClusterGPU;
 
 
-/**
- * @brief The atlas that UVIsland%s are allocated on in LightmapRect%s during UV lightmapping. 
- * @see SceneData.LightmapData
- * @see init_lightmap_atlas()
- * @see allocate_lightmap_rect()
- */
-typedef struct LightmapAtlas{
 
-    int width; /**<Width of the atlas.*/
-    int height; /**<Height of the atlas.*/
-    int block_size; /**<How much to allocate in one rect.*/
-    unsigned char *occupied; /**<The map of what is currently occupied by LightmapRect%s.*/
-    
-} LightmapAtlas;
-
-/**
- * @brief The rects that are slotted into thet LightmapAtlas during UV generation for UV lightmaps. 
- * @see SceneData.LightmapData
- * @see init_lightmap_atlas()
- * @see allocate_lightmap_rect()
- */
-typedef struct LightmapRect {
-
-    int u; /**<The width of the rect in UV space.*/
-    int v; /**<The height of the rect in UV space.*/
-    int w; /**<The width of the rect in pixels.*/
-    int h; /**<The height of the rect in piexles.*/
-    int padding; /**<How much padding to avoid light leaking.*/
-    int success; /**<If the rect was allocated.*/
-
-} LightmapRect;
-
-/**
- * @brief The lightmap UVs stored on UVIsland%s per MeshFace. 
- * @see assign_uvs()
- */
-typedef struct {
-
-    vec2 uvs[3];
-} LightmapUV;
-// typedef vec2 LightmapUV[3]; 
-
-
-/**
- * @brief The UVIsland%s that are generated from contiguous MeshFace%s with similar planes for UV lightmapping. 
- * @see LightmapData.islands
- * @see assign_uvs()
- * @see build_uv_islands()
- */
-typedef struct UVIsland
-{
-
-    int mesh_node; /**<The MeshNode this island belongs to.*/
-    Vector tris; /**<size_t indices of the MeshFace%s in this island.*/
-    vec3 normal; /**<The normal of the island.*/
-    LightmapRect rect; /**<The rect that this island allocates.*/
-    LightmapUV * uvs; /**<The uvs for each MeshFace on this islands.*/
-    bool currently_rasterizing; /**<If we are going to rasterize this island on the next lightmap bake.*/
-    bool valid; /**<If this island is valid to rasterize.*/
-    vec3 centroid; /**<The centroid of the MeshFace%s on this island.*/
-    
-} UVIsland;
-
-/**
- * @brief The metadata for the lightmap settings. 
- * @see Globals.scene_data
- * @see assign_uvs()
- * @see build_uv_islands()
- * @see init_lightmap_data()
- */
-typedef struct LightmapData
-{
-
-    Vector islands;  /**<The UVIsland%s on the current lightmap.*/
-    LightmapAtlas atlas; /**<The atlas settings for the lightmap.*/
-    GLuint texture_id; /**<The texture ID for the current lightmap.*/
-    bool sample_cubemap; /**<Unused - was used to toggle skybox sampling.*/
-    
-} LightmapData;
-
-
-/**
- * @brief This bridges from MeshNode%'s MeshFace%s to their respective UVIsland%s. Used when uploading vertices to the GPU. 
- * @see MeshNode
- * @see assign_uvs()
- * @see build_uv_islands()
- * @see add_all_meshes_to_buffer()
- */
-typedef struct UVMapping
-{
-
-    size_t uv_island; /**<What island inside of LightmapData.islands that this MeshFace refers to.*/
-    size_t uv_idx; /**<The UV slot on the UVIsland.*/
-    bool valid; /**<If this mapping is valid.*/
-    
-} UVMapping;
 
 typedef struct Entity Entity;
 
@@ -1965,108 +1210,7 @@ typedef enum PhysicsType
 } PhysicsType;
 
 
-/**
- * @brief The capsule data for collisions. 
- * @see PhysicsComponent
- * @see physics/physics.c
- * @see core/camera.c
- * @see init_PC()
- * @ingroup physics_group
- */
-typedef struct CapsuleData
-{
 
-    vec3 a; /**<The bottom of the capsule (based on AABB).*/
-    vec3 b; /**<The top of the capsule (based on AABB).*/
-    float radius; /**<The radius of the capsule.*/
-
-} CapsuleData;
-
-/**
- * @brief Hull data that refers to ConvexHull%s of Mesh%es. Populated during traversal and passed into GJK.
- * @see PhysicsComponent
- * @see physics/physics.c
- * @see physics/GJK.c
- * @see core/camera.c
- * @see init_PC()
- * @ingroup physics_group
- */
-typedef struct HullData
-{
-
-    vec3 * pts; /**<Points to ConvexHull.vertices*/
-    size_t count; /**<Stored from ConvexHull.vertices.count*/
-    HullFace * mfs; /**<Points to ConvexHull.hull_faces*/
-    size_t face_count; /**<Stored from ConvexHull.hull_faces.count*/
-
-} HullData;
-
-/**
- * @brief The tagged union for collision type, stored in PhysicsComponent. 
- * @see PhysicsComponent
- * @see physics/physics.c
- * @see physics/GJK.c
- * @see core/camera.c
- * @see init_PC()
- * @ingroup physics_group
- */
-typedef struct CollisionData
-{
-    CollisionType type;
-    union {
-        HullData hull;
-        CapsuleData capsule;
-    } data;
-} CollisionData;
-
-
-/**
- * @brief Entity Component used for physics resolution. 
- * @see ::PHYSICS_COMPONENTS
- * @see physics/physics.c
- * @see physics/GJK.c
- * @see core/camera.c
- * @see init_PC()
- * @see update_physics_components()
- * @see Entity
- * @ingroup physics_group
- */
-struct PhysicsComponent
-{
-
-    size_t id; /**<The ID in ::PHYSICS_COMPONENTS*/
-    bool free; /**<If this is an empty component.*/
-    bool player_pc; /**<If this is the Player PhysicsComponent.*/
-    bool at_rest; /**<If this component is at rest it does not update.*/
-    int rest_counter; /**<The counter that decreases until at rest.*/
-
-    /**
-     * @name Physics Constants
-     * @brief These are set on init and control how the component behaves.
-     * @{
-     */
-    float mass; /**<Mass of the component.*/
-    float restitution; /**<The restitution (bounce).*/
-    float mu; /**<The friction constant for the component.*/
-    vec3 center_of_mass; /**<COM based on the AABB.*/
-    mat3 inverse_inertia; /**<IIA (currently just a calculated box)*/
-    /** @} */
-
-    vec3 vel; /**<Velocity.*/
-    vec3 old_vel; /**<Last step's velocity.*/
-    vec3 accel; /**<Acceleration from this step + acceleration from last step * ::ACCEL_BETA.*/
-    vec3 angular_velocity; /**<Rotational velocity.*/
-    vec3 old_angular; /**<Last step's angular velocity.*/
-    mat3 inverse_world; /**<PhysicsComponent.inverse_inertia transformed by rotation into world space for the current step..*/
-
-    AABB aabb; /**<Bounding box of the PC, determined based on Mesh or MeshNode.*/
-
-    CollisionData cd; /**<Tagged union for collision options.*/
-    PhysicsType physics_type; /**<Impulse resolution options.*/
-
-    Entity * ent; /**<Which Entity this component belongs to.*/
-
-};
 
 
 /**
@@ -2091,71 +1235,13 @@ typedef enum AnimationDataType
     ANIM_DATA_MN, ANIM_DATA_MESH, ANIM_DATA_AC, ANIM_DATA_PC, ANIM_DATA_ENT, ANIM_DATA_LIGHT, ANIM_DATA_ASSET_INSTANCE, ANIM_DATA_ASSET, ANIM_DATA_RPROBE, ANIM_DATA_MAX
 } AnimationDataType;
 
-/**
- * @brief Tagged union for the value stored in a keyframe. 
- * @see core/animation.c
- * @see AnimationTrack
- * @see AnimationComponent
- */
-typedef struct AnimationKeyframe
-{
-    float time;
-    union
-    {
-        float v;
-        vec3 v3;
-        int i;
-    } val;
-    
-} AnimationKeyframe;
 
 
 #define MAX_KEYFRAMES 64 /**<Maximum AnimationKeyframe%s in an AnimationTrack.*/
 
-/**
- * @brief Tagged union for the value stored in a keyframe. 
- * @see core/animation.c
- * @see AnimationComponent
- */
-typedef struct AnimationTrack
-{
-
-    AnimationTargetType type; /**<The type of the data stored on AnimationKeyframe.*/
-    AnimationKeyframe kf[MAX_KEYFRAMES]; /**<The AnimationKeyframe%s for this track.*/
-    int kf_count; /**<The amount of AnimationKeyframe%s.*/
-    float current_time; /**<How long the animation has been running.*/
-    float duration; /**<The duration of all of the AnimationKeyframe%s.*/
-    bool loop; /**<If the animation loops.*/
-
-    AnimationDataType data_type; /**<The type of data that is changed during animation.*/
-    size_t data_index_offset; /**<The index of the structure we are targeting.*/
-    size_t data_byte_offset; /**<The byte offset in the structure we are targeting.*/
-    void * data; /**<Stored pointer to data to change during animation.*/
-    AnimationTargetType completion_type; /**<Type of data that is modified on completion.*/
-    void * completion_data; /**<Pointer to the data that is modified on completion.*/
-    bool active; /**<If this animation is currently running.*/
-    
-} AnimationTrack;
 
 #define MAX_TRACKS 64  /**<Maximum AnimationTrack%s in an AnimationComponent.*/
 
-/**
- * @brief The animation component for interpolation between AnimationKeyframe%s. 
- * @see ::ANIMATION_COMPONENTS
- * @see core/animation.c
- * @see AnimationTrack
- * @see AnimationKeyframe
- * @see Entity
- */
-typedef struct AnimationComponent
-{
-
-    AnimationTrack tracks[MAX_TRACKS]; /**<The AnimationTracks with individual values that occur simultaneously.*/
-    int track_count;                   /**<The amount of AnimationTrack%s.*/
-    bool free;                         /**<If the component is empty.*/
-    Entity * ent;                      /**<The pointer to the Entity.*/
-    
-} AnimationComponent;
 
 /**
  * @brief Types of Entity used for Filter%s. 
@@ -2208,201 +1294,8 @@ typedef struct State
 
 
 
-/**
- * @brief Entity structure that holds components and references to the data it owns.
- * @see ::ENTITIES
- * @see Filter
- */
-struct Entity
-{
-
-    size_t id;                       /**<ID inside of ::ENTITIES.*/
-    bool free;                       /**<If the Entity is empty.*/
-
-    int mesh_node;                   /**<The top-most MeshNode that belongs to this Entity.*/
-    int skin;                        /**<The GLTFSkin to be modified by this Entity (skeletal animations).*/
-    AABB aabb;                       /**<The bounding box over all MeshNode%s for this Entity.*/
-
-    EntityType type;                 /**<Type of entity for Filter%s.*/
-    union                            
-    {                                
-        Trigger trigger;             
-        Filter filter;               
-    } as;                            
-
-    State * state;                   /**<The current State that describes actions for this Entity.*/
-    struct AssetInstance * instance; /**<The AssetInstance that spawned this Entity.*/
-    PhysicsComponent * pc;           /**<The PhysicsComponent inside of ::PHYSICS_COMPONENTS.*/
-    AnimationComponent * ac;         /**<The AnimationComponent inside of ::ANIMATION_COMPONENTS.*/
-    
-};
-
 // TODO Probably expand this or change this number.
 #define MAX_NODE_CHILDREN 128 /**<Maximum amount of direct MeshNode children to be stored in a MeshNode.*/
-
-/**
- * @brief MeshNode%s that describe the position of Mesh%es, GLTF nodes for GLTFAnimation%s, or hold references to other MeshNode%s.
- * @see Mesh
- * @see Entity
- * @see PhysicsComponent
- * @see GLTFSkin
- * @see Globals
- */
-typedef struct MeshNode {
-    
-    char name[256];  /**<The name generated on loading from file.*/
-    bool active;     /**<If the MeshNode can be effected.*/
-    bool free;       /**<If the MeshNode can be replaced.*/
-    size_t id;       /**<The ID inside of Globals.mesh_nodes.*/
-    size_t local_id; /**<The ID local to the original file structure.*/
-    /**
-     * @name Transformation Fields
-     * @brief Builds the TRS for the node within the node graph.
-     * @{
-     */
-    vec3 translation;
-    vec4 rotation;
-    vec3 scale;
-    mat4 local_matrix;
-    mat4 global_matrix;
-    /** @} */
-
-    int mesh;                        /**<The Mesh it references.*/
-    int asset;                       /**<The Asset it comes from.*/
-    int asset_instance;              /**<The AssetInstance it belongs to.*/
-    int skin;                        /**<The GLTFSkin it controls.*/
-    uint32_t skin_offset;            /**<The offset into the ::JOINT_SSBO, comes from DrawCommand.*/
-
-    int parent;                      /**<The parent to this node, a global index into Globals.mesh_nodes.*/
-    /**
-     * @todo Remove this static array and replace it with a safer memory system for larger node graphs.
-     */
-    int children[MAX_NODE_CHILDREN]; /**<The children to this node, a global index into Globals.mesh_nodes.*/
-    int child_count;                 /**<The amount of children.*/
-
-    bool static_mesh;                /**<If this mesh is static (DrawArrays) or dynamic (DrawElements), used to indicate Lightmap status.*/
-
-    size_t offset;                   /**<Offset into the ::MAIN_VBO.*/
-    size_t count;                    /**<Count of vertices pushed into the ::MAIN_VBO.*/
-
-
-    /**
-     * @name Light Frame Data
-     * @brief Per frame offsets and counts for nearby Light%s.
-     * @todo Get rid of the point light stuff, no longer needed.
-     * @{
-     */
-    size_t point_light_offset;
-    size_t point_light_count;
-    size_t directional_light_offset;
-    size_t directional_light_count;
-    size_t spot_light_offset;
-    size_t spot_light_count;
-    /** @} */
-
-    bool skip_directional_uv_lighting; /**<Skips directional Light%s and rays go through them. Not in use.*/
-    UVMapping * uv_map;                /**<The mapping between MeshNode%s and UVIsland%s for uv lightmapping.*/
-
-    /**
-     * @name SubMesh Rendering IDs
-     * @brief Indices that correspond to DrawCommand%s and MeshNodeDataGPU used during upload_instance_data() for MDI.
-     * @todo Expand SubMesh count, handle memory otherwise, and define it.
-     * @{
-     */
-    uint32_t mesh_data_id[32];
-    uint32_t command_id[32];
-    /** @} */
-    
-    Entity * ent;                 /**<The Entity this MeshNode refers to (all children point to the same Entity as parent).*/
-    CollisionType collision_type; /**<The type of collision to apply for the PhysicsComponent that may not have been created yet.*/
-    PhysicsType physics_mode;     /**<The type of physics to apply for the PhysicsComponent that may not have been created yet.*/
-    PhysicsComponent * pc;        /**<The physics controller initialized based on data from this MeshNode.*/
-
-    /**
-     * @brief The AABB of the MeshNode and its children.
-     * @note This is used for PhysicsComponents on MeshNode%s without Mesh%es.
-     */
-    AABB aabb;
-        
-} MeshNode;
-
-/**
- * @brief Sections of Mesh%es that are divided based on Material for batching and DrawCommand ordering purposes.
- * @see Mesh
- * @see MeshNode
- * @see load_gltf()
- * @see add_all_meshes_to_buffer()
- */
-typedef struct SubMesh
-{
-    
-    size_t material;     /**<The Material.*/
-    size_t first_vertex; /**<The first Point in Mesh.vertices that this SubMesh refers to.*/
-    size_t vertex_count; /**<The amount of Point%s that this SubMesh refers to.*/
-    size_t first_index;  /**<The first index that this SubMesh refers to (Mesh.tris count * 3).*/
-    size_t index_count;  /**<The amount of indices that this SubMesh refers to: Mesh.tris -> MeshFace.indices.*/
-    size_t lm_offset;    /**<The starting index in ::LIGHTMAP_DATA that this SubMesh points to.*/
-    size_t draw_offset;  /**<Currently the same index as SubMesh.lm_offset.*/
-    size_t command_id;   /**<The DrawCommand this is assigned to.*/
-    size_t mesh_data_id; /**<The MeshNodeDataGPU this is assigned to.*/
-
-} SubMesh;
-
-/**
- * @brief Adjacent triangles for each MeshFace on a Mesh.
- * @see build_adjacency_map()
- * @see walk_coplanar_adjacency()
- */
-typedef struct TriangleAdjacency
-{
-    Vector adjacent_indices; /**<size_t indices.*/
-    
-} TriangleAdjacency;
-
-/**
- * @brief A Mesh with geometry data that is either initialized as static or dynamic and split into SubMesh%es.
- * @see MeshNode
- * @see Globals
- * @see init_mesh()
- */
-typedef struct Mesh
-{
-
-    char name[256];   /**<The Mesh name assigned on load.*/
-    size_t id;        /**<The ID into Globals.meshes.*/
-    size_t asset_id;  /**<The Asset ID into Globals.assets.*/
-    bool bvh_prim;    /**<This Mesh has a BVH computed.*/
-    bool static_mesh; /**<This Mesh is static and must create a BVH or if not it must perform incremental_hull.*/
-    AABB aabb;        /**<The AABB of the mesh.*/
-
-    size_t offset; /**<The offset into ::MAIN_VBO.*/
-    size_t count;  /**<The count pushed into ::MAIN_VBO.*/
-
-    /**
-     * @name Geometry
-     * @brief Geometry vectors that are initialized when loading from file and on incremental hull.
-     * @{
-     */
-    Vector submeshes; /**<The SubMesh%es split via Material%s.*/
-    Vector hulls;     /**<The ConvexHull%s generated if this Mesh is dynamic.*/
-    Vector vertices;  /**<The Point%s.*/
-    Vector tris;      /**<The MeshFace%s.*/
-    /** @} */
-
-    TriangleAdjacency * tri_adjacency; /**<Adjacent triangles allocated per MeshFace.*/
-
-    /**
-     * @name BVH
-     * @brief BVH fields filled if this Mesh is static.
-     * @todo We may be able to remove tri_aabbs.
-     * @{
-     */
-    size_t * bvh_indices; /**<Indices for the BVH, sorted as the BVH is generated.*/
-    Vector nodes;         /**<BVHNode%s.*/
-    Vector tri_aabbs;     /**<AABB%s for each triangle inside of this Mesh.*/
-    /** @} */
-    
-} Mesh;
 
 
 /**
@@ -2431,102 +1324,6 @@ typedef struct Image
     
 } Image;
 
-/**
- * @brief The structure for Material%s when loaded in from file.
- * @see Material
- * @see GLTFDoc
- */
-typedef struct GLTFMaterial {
-
-    char name[64];
-
-    float base_color_factor[4];
-    float metallic_factor;     
-    float roughness_factor;    
-    float emissive_factor[3];  
-    
-    int base_color_tex; 
-    int metallic_roughness_tex;
-    int normal_tex;            
-    int occlusion_tex;         
-    int emissive_tex;          
-    
-    float normal_scale;       
-    float occlusion_strength; 
-    
-    AlphaMode alpha_mode;
-    float alpha_cutoff;       
-    bool double_sided;
-
-    float absorption_coefficients[AUDIO_NUM_BANDS];
-    float scattering_coefficients[AUDIO_NUM_BANDS];
-
-    float emissive_strength;
-    int fwd_shader;
-    int gbuffer_shader;
-    bool override_transparent;
-
-} GLTFMaterial;
-
-/**
- * @brief The raw bytes of a GLTF file.
- * @see GLTFDoc
- */
-typedef struct {
-
-    char *uri;
-    int byteLength;
-    unsigned char *data;
-
-} GLTFBuffer;
-
-/**
- * @brief The views of a GLTF file.
- * @see GLTFDoc
- */
-typedef struct {
-    int buffer;
-    int byteOffset;
-    int byteLength;
-    int byteStride;
-} GLTFBufferView;
-
-/**
- * @brief The accessors of a GLTF file.
- * @see GLTFDoc
- */
-typedef struct {
-    int bufferView;
-    int byteOffset;
-    int componentType;
-    int count;
-    char type[8];     
-} GLTFAccessor;
-
-/**
- * @brief The primitives of a GLTF file.
- * @see GLTFDoc
- */
-typedef struct {
-    int position;     
-    int normal;       
-    int tangent;
-    int texcoord0;    
-    int joints0;      
-    int weights0;     
-    int indices;      
-    int material;     
-} GLTFPrimitive;
-
-/**
- * @brief The Mesh%es of a GLTF file.
- * @see Mesh
- * @see GLTFDoc
- */
-typedef struct {
-    GLTFPrimitive *prims;
-    int primCount;
-} GLTFMesh;
 
 /**
  * @brief Types of Animation interpolation.
@@ -2557,44 +1354,8 @@ typedef struct {
     AnimationInterpolation interpolation;
 } AnimationSampler;
 
-/**
- * @brief The individual interpolation of an Animation.
- * @see Animation
- * @see GLTFDoc
- */
-typedef struct {
-    int input;  
-    int output;  
-    int interpolation;
-} GLTFAnimationSampler;
 
-/**
- * @brief The channels of an Animation.
- * @see Animation
- * @see GLTFDoc
- */
-typedef struct {
-    int sampler;      
-    int target_node;  
-    AnimationPath path;
-} GLTFAnimationChannel;
-
-
-/**
- * @brief The GLTF structure of an Animation.
- * @see Animation
- * @see GLTFDoc
- */
- 
-typedef struct {
-    char name[64];
-    int sampler_count;
-    GLTFAnimationSampler *samplers;
-    int channel_count;
-    GLTFAnimationChannel *channels;
-} GLTFAnimation;
-
-
+typedef struct GLTFAnimationChannel GLTFAnimationChannel;
 /**
  * @brief The structure of an Skeletatal Animation loaded in from GLTFAnimation.
  * @see GLTFAnimation
@@ -2617,103 +1378,6 @@ typedef struct {
  * @todo Remove this maximum or increase it.
  */
 #define MAX_ANIMATION_INDICES 256 
-
-
-
-/**
- * @brief The structure of an Skeletatal Animation loaded in from GLTFAnimation.
- * @see MeshNode
- * @see Globals
- * @see update_skin_matrices()
- * @see GLTFDoc
- */
-typedef struct GLTFSkin {
-    
-    char name[256];                               /**<The name of the skin from load.*/
-    bool free;                                    /**<If this skin is free.*/
-    size_t id;                                    /**<The ID of this skin in Globals.skins.*/
-    int joint_count;                              /**<The amount of joints.*/
-    int * joints;                                 /**<The joints for skeletal animating.*/
-    mat4 * final_mat;                             /**<The transformation after update_skin_matrices().*/
-    mat4 * inverse_bind;                          /**<The inverse_bind that is computed on load_gltf().*/
-    int ibm_accessor;                             /**<Which GLTFAccessor this refers to.*/
-    int animation_indices[MAX_ANIMATION_INDICES]; /**<Animation indices into Asset.*/
-    int animation_indices_count;                  /**<The amount of Animation indices.*/
-    int ssbo_offset;                              /**<The offset into ::JOINT_SSBO.*/
-    
-} GLTFSkin;
-
-/**
- * @brief The GLTFTexture before it is processed.
- * @see GLTFDoc
- */
-typedef struct GLTFTexture
-{
-    
-    int source;
-    int sampler;
-
-} GLTFTexture;
-
-/**
- * @brief The Image before it is processed.
- * @see GLTFDoc
- */
-typedef struct GLTFImage
-{
-    
-    char uri[256];
-    int buffer_view;
-    char mime_type[256];
-    char name[256];
-
-} GLTFImage;
-
-/**
- * @brief The sampler for the Image before it is processed.
- * @see GLTFDoc
- */
-typedef struct GLTFSampler
-{
-    
-    int mag_filter;
-    int min_filter;
-    int wrap_s;
-    int wrap_t;
-    char name[256];
-    
-    
-} GLTFSampler;
-
-/**
- * @brief The entire GLTF after it is parsed via load_gltf().
- */
-typedef struct {
-    
-    GLTFBuffer * buffers;   
-    int bufferCount;
-    GLTFBufferView * views;     
-    int viewCount;
-    GLTFAccessor * accessors; 
-    int accessorCount;
-    GLTFMesh * meshes;    
-    int meshCount;
-    GLTFMaterial * materials;    
-    int material_count;
-    MeshNode * nodes;
-    int node_count;
-    GLTFSkin * skins;
-    int skin_count;
-    GLTFAnimation * animations;
-    int animation_count;
-    GLTFTexture * textures;
-    int texture_count;
-    GLTFImage * images;
-    int image_count;
-    GLTFSampler * samplers;
-    int sampler_count;
-    
-} GLTFDoc;
 
 /**
  * @brief A instance of an Asset that retains its node structure but can be duplicated into multiple instances that are independent.
@@ -2751,6 +1415,8 @@ typedef struct AssetInstance
 } AssetInstance;
 
 
+struct MeshNode;
+struct GLTFSkin;
 /**
  * @brief An Asset after it is loaded in from file into Globals.assets. It is a template for AssetInstance%s.
  * @see AssetInstance
@@ -2761,9 +1427,9 @@ typedef struct Asset
 
     char path[256];         /**<The path to the Asset.*/
     Vector mesh_indices;    /**<int - Indices into Globals.meshes which indicate what Mesh%es are within this Asset.*/
-    MeshNode * nodes;       
+    struct MeshNode * nodes;       
     size_t node_count;      
-    GLTFSkin * skins;       
+    struct GLTFSkin * skins;       
     size_t skin_count;      
     Animation * animations; 
     size_t animation_count; 
@@ -2919,28 +1585,6 @@ typedef struct AStarWorkspace
     
 } AStarWorkspace;
 
-/**
- * @brief The Player. 
- * @details There can currently only be one Player, located in ::player.
- * @see update_camera()
- * @see process_input()
- * @see update_audio_occlusion()
- * @see audio_update()
- */
-typedef struct Player
-{
-
-    float radius;          /**<The radius of the Player body.*/
-    float height;          /**<The height of the Player body.*/
-    bool sprinting;        /**<Currently unused flag for sprinting.*/
-    bool noclip;           /**<Enables flying (but not collisions).*/
-    Camera * cam;          /**<Player Camera.*/
-    PhysicsComponent * pc; /**<PhysicsComponent in ::PHYSICS_COMPONENTS.*/
-    vec3 pos;              /**<Currently anchors the Skeleton.*/
-    Skeleton skeleton;     /**<Player Skeleton.*/
-    Mesh mesh;             /**<The Mesh for the ConvexHull used for collisions (an AABB).*/
-    
-} Player;
 
 
 static const ivec3 DEFAULT_APV_RES = {6, 6, 6}; /**<When APV%s are spawned, they use this.*/
@@ -2974,7 +1618,7 @@ typedef struct APV
 {
     
     int pv_id;                 /**<Which ProbeVolume in SceneData.audio_probe_volumes.*/
-    AudioProbe * audio_probes; /**<The probes in the volume, loaded in from binary.*/
+    struct AudioProbe * audio_probes; /**<The probes in the volume, loaded in from binary.*/
 
 } APV;
 
@@ -3013,56 +1657,6 @@ typedef struct LightBVH
     
 } LightBVH;
 
-/**
- * @brief The data for the current scene. Stored in Globals. 
- * @see init()
- * @see init_globals()
- * @see scene_load()
- */
-typedef struct SceneData
-{
-
-    char name[256]; /**<Modifiable name of the scene.*/
-    AABB aabb;      /**<AABB over the entire scene.*/
-
-    /**
-     * @name BVH fields
-     * @brief The BVH over each MeshNode in the scene, updated each frame.
-     * @{
-     */
-    Vector bvh_nodes;
-    int bvh_indices_count;
-    size_t * bvh_indices;
-    /** @} */
-
-
-    Vector reflection_probes;      /**<ReflectionProbe%s in the scene.*/
-    Vector audio_probe_volumes;    /**<All of the AudioProbe% volumes, regardless of if they have been loaded yet.*/
-    Vector lighting_probe_volumes; /**<All of the lighting probe volumes, regardless of if they have been loaded yet.*/
-
-    LightBVH light_bvh; /**<The LightBVH, required for baking lighting.*/
-
-    /**
-     * @name Loaded LPV%s and APV%s.
-     * @brief The loaded ProbeVolume%s for both AudioProbe%s and lighting probes.
-     * @see load_lighting_pv().
-     * @see load_audio_pv().
-     * @{
-     */
-    APV LOADED_AUDIO_PV[MAX_AUDIO_PROBE_VOLUMES];       /**<Load slots for Audio ProbeVolume%s.*/
-    bool LOADED_AUDIO_PV_FLAG[MAX_AUDIO_PROBE_VOLUMES]; /**<Flags that indicate if the slot is loaded.*/
-    LPV LOADED_LIGHTING_PV[LPV_SLOTS];                  /**<Load slots for lighting ProbeVolume%s.*/
-    bool LOADED_LIGHTING_PV_FLAG[LPV_SLOTS];            /**<Flags that indicate if the slot is loaded.*/
-    char LPV_PATH[256];                                 /**<Path to binary file with lighting ProbeVolume%s.*/
-    FILE * LPV_FILE;                                    /**<FILE pointer to the opened binary file.*/
-    char APV_PATH[256];                                 /**<Path to binary file with Audio ProbeVolume%s.*/
-    FILE * APV_FILE;                                    /**<FILE pointer to the opened binary file.*/
-    /** @} */
-
-    LightmapData lightmap_data; /**<The loaded lightmap and lightmap configuration for the scene.*/
-   
-    
-} SceneData;
 
 
 /**
@@ -3274,49 +1868,6 @@ typedef struct TextBoxEditorMenu
 
 
 /**
- * @brief Global settings and structures for each system in the engine. 
- * @see SceneData
- * @see init_globals()
- * @see scene_load()
- * @todo rename noclip
- * @todo change world min and size
- * @todo remove probe spacing - should no longer be needed, use resolution
- */
-typedef struct Globals
-{
-    
-    bool lights_dirty;             /**<If lights need to be reuploaded.*/
-    bool noclip;                   /**<If collision is enabled.*/
-    bool keyboard_locked;          /**<If the keyboard is unlocked to register text events in the editor UI.*/
-    int msaa_samples;              /**<How many samples our multisampled textures are using.*/
-    vec3 world_min;                /**<Unused but uploaded to main shader.*/
-    vec3 world_size;               /**<Unused but uploaded to main shader.*/
-    ivec3 probe_tex_size;          /**<The texture size for lighting probes.*/
-    float probe_spacing;           /**<The spacing between lighting probes.*/
-
-    /**
-     * @name Engine Structure Arrays.
-     * @brief Each main system that is in Vector%s is here.
-     * @{
-     */
-    Vector meshes;                 /**<Mesh%es.*/
-    Vector mesh_nodes;             /**<MeshNode%s.*/
-    Vector skins;                  /**<GLTFSkin%s.*/
-    Vector assets;                 /**<Asset%s.*/
-    Vector materials;              /**<Material%s.*/
-    Vector images;                 /**<Image%s.*/
-    Vector lights;                 /**<Light%s.*/
-    Vector audio_portals;          /**<AudioPortal%s.*/
-    Vector vertex_layouts;         /**<VertexLayout%s.*/
-    AudioProbe * audio_probes;     /**<A scratch buffer used when baking AudioProbe%s.*/
-    /** @} */
-
-    uint32_t * mesh_light_indices; /**<Buffer used when calling determine_light_visibility_per_mesh.*/
-    SceneData scene_data;          /**<SceneData that is more-so scene specific.*/
-
-} Globals;
-
-/**
  * @brief OpenGL shader Uniforms. 
  * @see core/shaders.c
  */
@@ -3369,9 +1920,6 @@ typedef struct VertexLayout {
     
 } VertexLayout;
 
-extern Globals GLOBALS; /**<Engine Globals*/
-extern Camera cam; /**<The Camera attached to the Player.*/
-extern Camera LIGHT_CAM[MAX_DIRECTIONAL_LIGHTS]; /**<::DIRECTIONAL_LIGHT Camera%s for shadowmaps*/
     
 
 #endif 

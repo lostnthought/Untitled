@@ -8,6 +8,65 @@
 #include "core/engine_types.h"
 #include "ui/ui.h"
 
+
+struct Light;
+struct Camera;
+typedef struct Mesh Mesh;
+typedef struct MeshNode MeshNode;
+
+
+/**
+ * @brief The Materials parsed in from scene files that determine rendering pipeline setup, uploads, and ordering. 
+ * @see MaterialGPU
+ */
+typedef struct Material
+{
+
+    char name[256]; /**<The Material path.*/
+    int fwd_shader; /**<The corresponding forward rendering shader branch in ::DYNAMIC_SHADER.*/
+    int gbuffer_shader; /**<The corresponding gbuffer rendering shader branch in ::DEPTH_PRE_PASS_SHADER or ::DEPTH_PRE_PASS_SHADER_MSAA.*/
+    /**
+     * @name Color and PBR Factors
+     * @brief Factors used to change color and Material properties during rendering.
+     * @{
+     */
+    vec4 ka; /**<Ambient.*/
+    vec4 kd; /**<Diffuse.*/
+    vec4 ks; /**<Specular (unused).*/
+    vec4 ke; /**<Emissive.*/
+    float metallic;
+    float roughness;
+    float ao_strength;
+    float emissive_strength;
+    /** @} */
+
+    float absorption_coefficients[AUDIO_NUM_BANDS]; /**<How much audio is absorbed when hitting this Material.*/
+    float scattering_coefficients[AUDIO_NUM_BANDS]; /**<How much audio specularly reflects when hitting this Material.*/
+
+    /**
+     * @name Texture Indices
+     * @brief Texture indices into Globals.images.
+     * @{
+     */
+    int diffuse_tex;
+    int normal_tex;
+    int emissive_tex;
+    int arm_tex;
+    int ao_tex;
+    int mr_tex;
+    /** @} */
+
+    float normal_scale; /**<Unused - Used to determine how much of the texture normal to use.*/
+    AlphaMode alpha_mode; /**<Determines transparency.*/
+    float alpha_cutoff; /**<Used to discard transparent Material%s.*/
+
+    
+    bool double_sided; /**<If we should disable backface culling.*/
+    bool override_transparent; /**<If we are overriding transparency of this Material.*/
+    bool override_arm; /**<If we override the ARM texture and bind a dummy instead.*/
+    
+} Material;
+
 /**
  * @brief Binds SSBOs required for baking.
  */
@@ -47,7 +106,7 @@ void upload_material_data();
  * @param l The light to copy from.
  * @param lgpu The target GPU light.
  */
-void copy_light_to_gpu_light(LightGPU * lgpu, Light * l);
+void copy_light_to_gpu_light(LightGPU * lgpu, struct Light * l);
 
 /**
  * @brief Uploads all current Light%s inside of Globals.lights to the GPU in a triple buffered ::LIGHT_SSBO.
@@ -99,7 +158,7 @@ void create_and_sort_draw_commands(int * dc_cnt, DrawCommand * dcs);
  * @param probe_bake If this is baking ReflectionProbe%s. This flag controls if ReflectionProbe%s are sampled so that there is no accumulation.
  * @note This is used by the main pass and the ReflectionProbe cubemap rendering.
  */
-void render_to_cubemap_face(Camera * rprobe_cam, GLuint render_fbo, int render_width, int render_height, bool probe_bake);
+void render_to_cubemap_face(struct Camera * rprobe_cam, GLuint render_fbo, int render_width, int render_height, bool probe_bake);
 
 /**
  * @brief The main render pass. Calls render_to_cubemap_face() and then renders wireframes, text, ui, and postprocessing.

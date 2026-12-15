@@ -17,6 +17,7 @@
 #include "physics/GJK.h"
 #include "utilities/utilities.h"
 #include "render/render.h"
+#include <core/acceleration.h>
 
 
 

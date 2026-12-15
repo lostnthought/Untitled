@@ -5,6 +5,8 @@
 #include <string.h>
 #include "utilities/utilities.h"
 #include "utilities/mathf.h"
+#include <load/gltf.h>
+#include <core/animation.h>
 
 
 float animation_length(Animation *anim) {

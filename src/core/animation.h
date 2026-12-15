@@ -9,6 +9,67 @@
 #include "engine_types.h"
 
 /**
+ * @brief Tagged union for the value stored in a keyframe. 
+ * @see core/animation.c
+ * @see AnimationTrack
+ * @see AnimationComponent
+ */
+typedef struct AnimationKeyframe
+{
+    float time;
+    union
+    {
+        float v;
+        vec3 v3;
+        int i;
+    } val;
+    
+} AnimationKeyframe;
+
+/**
+ * @brief Tagged union for the value stored in a keyframe. 
+ * @see core/animation.c
+ * @see AnimationComponent
+ */
+typedef struct AnimationTrack
+{
+
+    AnimationTargetType type; /**<The type of the data stored on AnimationKeyframe.*/
+    AnimationKeyframe kf[MAX_KEYFRAMES]; /**<The AnimationKeyframe%s for this track.*/
+    int kf_count; /**<The amount of AnimationKeyframe%s.*/
+    float current_time; /**<How long the animation has been running.*/
+    float duration; /**<The duration of all of the AnimationKeyframe%s.*/
+    bool loop; /**<If the animation loops.*/
+
+    AnimationDataType data_type; /**<The type of data that is changed during animation.*/
+    size_t data_index_offset; /**<The index of the structure we are targeting.*/
+    size_t data_byte_offset; /**<The byte offset in the structure we are targeting.*/
+    void * data; /**<Stored pointer to data to change during animation.*/
+    AnimationTargetType completion_type; /**<Type of data that is modified on completion.*/
+    void * completion_data; /**<Pointer to the data that is modified on completion.*/
+    bool active; /**<If this animation is currently running.*/
+    
+} AnimationTrack;
+
+/**
+ * @brief The animation component for interpolation between AnimationKeyframe%s. 
+ * @see ::ANIMATION_COMPONENTS
+ * @see core/animation.c
+ * @see AnimationTrack
+ * @see AnimationKeyframe
+ * @see Entity
+ */
+typedef struct AnimationComponent
+{
+
+    AnimationTrack tracks[MAX_TRACKS]; /**<The AnimationTracks with individual values that occur simultaneously.*/
+    int track_count;                   /**<The amount of AnimationTrack%s.*/
+    bool free;                         /**<If the component is empty.*/
+    Entity * ent;                      /**<The pointer to the Entity.*/
+    
+} AnimationComponent;
+
+/**
  * @brief Samples a value for an animation sampler at a certain time value.
  * @param sample The animation sampler to sample.
  * @param t The time to sample at.

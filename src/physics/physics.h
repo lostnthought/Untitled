@@ -8,6 +8,273 @@
 
 #include "core/engine_types.h"
 
+/**
+ * @brief Points that track collision data such as direction, penetration depth, and more to generate Manifold%s and resolve impulses.
+ * @see Manifold
+ * @see ::MANIFOLDS
+ * @see physics/physics.c
+ * @ingroup physics_group
+ */
+typedef struct CollisionPoints
+{
+
+    vec3 a; /**<Furthest point of A into B.*/
+    vec3 b; /**<Furthest point of B into A.*/
+    size_t index_a;
+    size_t index_b;
+    vec3 normal; /**<The collision normal from B into A*/
+    vec3 tangent; /**<The tangent used for frictional impulse resolution*/
+    float d; /**<Length of B-A.*/
+    bool collision;
+
+    /**
+     * @name Components
+     * @brief The PhysicsComponent%s and their respective MeshNode%s.
+     * @note -1 is empty for MeshNode%s
+     * @note NULL is empty for PhysicsComponent%s
+     * @{
+     */
+    PhysicsComponent * pcA;
+    int mnA;
+    PhysicsComponent * pcB;
+    int mnB;
+    /** @} */
+
+    /**
+     * @name Manifold Data
+     * @brief These track Manifold metadata over frames to check equivalency later.
+     * @{
+     */
+    int incident_face;
+    int reference_face;
+    int edge_a;
+    int edge_b;
+    /** @} */
+    
+    /**
+     * @name Impulses
+     * @brief Persistent impulses used over iterations in the solver.
+     * @{
+     */
+    float normal_impulse;
+    float bias_impulse;
+    float tangent_impulse;
+    /** @} */
+
+    
+} CollisionPoints;
+
+/**
+ * @brief Persistent Manifold%s that track collisions and how to resolve them.
+ * @remark Stored in ::MANIFOLDS.
+ * @see physics/physics.c
+ * @ingroup physics_group
+ */
+typedef struct Manifold
+{
+
+    /**
+     * @name Components
+     * @brief The PhysicsComponent%s and their respective MeshNode%s. Stored to check for matches.
+     * @note -1 is empty for MeshNode%s
+     * @note NULL is empty for PhysicsComponent%s
+     * @{
+     */
+    PhysicsComponent *a;
+    int mnA;
+    PhysicsComponent *b;
+    int mnB;
+    /** @} */
+
+    CollisionPoints contacts[4]; /**<The collision contacts.*/
+    int count; /**<The amount of valid contacts.*/
+
+    bool processed; /**<Tracks if a Manifold has been processed this frame yet.*/
+    bool free; /**<Tracks if a Manifold can be replaced.*/
+
+    float deepest; /**<Current deepest contact for a search.*/
+
+} Manifold;
+
+/**
+ * @brief The spring used for determining Skeleton positions and eventually neck trajectory.
+ * @see update_skeleton()
+ */
+typedef struct Spring
+{
+    float stiff; /**<Stiffness.*/
+    float damp; /**<Dampening.*/
+    vec3 velocity; /**<Velocity of this spring.*/
+    vec3 pos; /**<Position of the spring.*/
+    vec3 target; /**<Where the spring wants to move to based on Skeleton positions, before velocity is integrated.*/
+
+    float stiff_rot; /**<Stiffness for rotation.*/
+    float damp_rot; /**<Dampening for rotation.*/
+    vec3 rotation; /**<Current rotation of the spring.*/
+    vec3 angular_vel; /**<Current velocity for the rotation.*/
+    vec3 target_rot; /**<Where the spring is facing based on Skeleton positions.*/
+    
+} Spring;
+
+
+/**
+ * @brief The controller for leg IKs for Skeleton%s.
+ * @see update_skeleton()
+ * @see move_foot()
+ * @see update_body_from_legs()
+ */
+typedef struct LegIK
+{
+
+    bool stepping; /**<If the leg is currently stepping.*/
+    bool stepping_off_ledge; /**<If the leg is over air.*/
+    vec3 pos; /**<Position of the foot.*/
+    vec3 start_pos; /**<Starting position of the foot.*/
+    vec3 target_pos; /**<Target position for the current step.*/
+    float duration; /**<The duration of the entire step.*/
+    float time; /**<The current time to linearly interpolate between start and target pos.*/
+    
+} LegIK;
+
+
+/**
+ * @brief The controller for leg IKs for Skeleton%s.
+ * @see update_skeleton()
+ * @see move_foot()
+ * @see update_body_from_legs()
+ */
+typedef struct Skeleton
+{
+
+    /**
+     * @name Starting Measurements
+     * @brief Measurements for where the skeleton is at rest.
+     * @{
+     */
+    float pelvis_height; /**<Height from ground to pelvis.*/
+    float hip_height; /**<Height from ground to hip.*/
+    float neck_height; /**<Height from ground to neck.*/
+    float pelvis_hip_diff; /**<Height from pelvis to hip.*/
+    float neck_pelvis_diff; /**<Height from pelvis to neck.*/
+    float upper_leg_length; /**<Upper leg length.*/
+    float lower_leg_length; /**<Lower leg length.*/
+    /** @} */
+    vec3 q_left; /**<The current knee position for left leg.*/
+    vec3 q_right; /**<The current knee position for right leg.*/
+    vec3 p_left; /**<The current left foot position.*/
+    vec3 p_right; /**<The current right foot position.*/
+    vec3 left_hip_pos; /**<The left hip pos, offset by ::left_leg_offset.*/
+    vec3 right_hip_pos; /**<The right hip pos, offset by ::right_leg_offset.*/
+
+    Spring pelvis; /**<Pelvis Spring (target based on leg positions).*/
+    Spring neck; /**<Neck Spring (target based on pelvis).*/
+    LegIK left_leg; /**<Left leg.*/
+    LegIK right_leg; /**<Right leg.*/
+    
+} Skeleton;
+
+/**
+ * @brief The capsule data for collisions. 
+ * @see PhysicsComponent
+ * @see physics/physics.c
+ * @see core/camera.c
+ * @see init_PC()
+ * @ingroup physics_group
+ */
+typedef struct CapsuleData
+{
+
+    vec3 a; /**<The bottom of the capsule (based on AABB).*/
+    vec3 b; /**<The top of the capsule (based on AABB).*/
+    float radius; /**<The radius of the capsule.*/
+
+} CapsuleData;
+
+/**
+ * @brief Hull data that refers to ConvexHull%s of Mesh%es. Populated during traversal and passed into GJK.
+ * @see PhysicsComponent
+ * @see physics/physics.c
+ * @see physics/GJK.c
+ * @see core/camera.c
+ * @see init_PC()
+ * @ingroup physics_group
+ */
+typedef struct HullData
+{
+
+    vec3 * pts; /**<Points to ConvexHull.vertices*/
+    size_t count; /**<Stored from ConvexHull.vertices.count*/
+    HullFace * mfs; /**<Points to ConvexHull.hull_faces*/
+    size_t face_count; /**<Stored from ConvexHull.hull_faces.count*/
+
+} HullData;
+
+/**
+ * @brief The tagged union for collision type, stored in PhysicsComponent. 
+ * @see PhysicsComponent
+ * @see physics/physics.c
+ * @see physics/GJK.c
+ * @see core/camera.c
+ * @see init_PC()
+ * @ingroup physics_group
+ */
+typedef struct CollisionData
+{
+    CollisionType type;
+    union {
+        HullData hull;
+        CapsuleData capsule;
+    } data;
+} CollisionData;
+
+/**
+ * @brief Entity Component used for physics resolution. 
+ * @see ::PHYSICS_COMPONENTS
+ * @see physics/physics.c
+ * @see physics/GJK.c
+ * @see core/camera.c
+ * @see init_PC()
+ * @see update_physics_components()
+ * @see Entity
+ * @ingroup physics_group
+ */
+struct PhysicsComponent
+{
+
+    size_t id; /**<The ID in ::PHYSICS_COMPONENTS*/
+    bool free; /**<If this is an empty component.*/
+    bool player_pc; /**<If this is the Player PhysicsComponent.*/
+    bool at_rest; /**<If this component is at rest it does not update.*/
+    int rest_counter; /**<The counter that decreases until at rest.*/
+
+    /**
+     * @name Physics Constants
+     * @brief These are set on init and control how the component behaves.
+     * @{
+     */
+    float mass; /**<Mass of the component.*/
+    float restitution; /**<The restitution (bounce).*/
+    float mu; /**<The friction constant for the component.*/
+    vec3 center_of_mass; /**<COM based on the AABB.*/
+    mat3 inverse_inertia; /**<IIA (currently just a calculated box)*/
+    /** @} */
+
+    vec3 vel; /**<Velocity.*/
+    vec3 old_vel; /**<Last step's velocity.*/
+    vec3 accel; /**<Acceleration from this step + acceleration from last step * ::ACCEL_BETA.*/
+    vec3 angular_velocity; /**<Rotational velocity.*/
+    vec3 old_angular; /**<Last step's angular velocity.*/
+    mat3 inverse_world; /**<PhysicsComponent.inverse_inertia transformed by rotation into world space for the current step..*/
+
+    AABB aabb; /**<Bounding box of the PC, determined based on Mesh or MeshNode.*/
+
+    CollisionData cd; /**<Tagged union for collision options.*/
+    PhysicsType physics_type; /**<Impulse resolution options.*/
+
+    Entity * ent; /**<Which Entity this component belongs to.*/
+
+};
+
 
 /**
  * @brief Initializes a PhysicsComponent.

@@ -10,6 +10,37 @@
 #include "core/engine_types.h"
 
 
+struct PhysicsComponent;
+struct AnimationComponent;
+/**
+ * @brief Entity structure that holds components and references to the data it owns.
+ * @see ::ENTITIES
+ * @see Filter
+ */
+struct Entity
+{
+
+    size_t id;                       /**<ID inside of ::ENTITIES.*/
+    bool free;                       /**<If the Entity is empty.*/
+
+    int mesh_node;                   /**<The top-most MeshNode that belongs to this Entity.*/
+    int skin;                        /**<The GLTFSkin to be modified by this Entity (skeletal animations).*/
+    AABB aabb;                       /**<The bounding box over all MeshNode%s for this Entity.*/
+
+    EntityType type;                 /**<Type of entity for Filter%s.*/
+    union                            
+    {                                
+        Trigger trigger;             
+        Filter filter;               
+    } as;                            
+
+    State * state;                   /**<The current State that describes actions for this Entity.*/
+    struct AssetInstance * instance; /**<The AssetInstance that spawned this Entity.*/
+    struct PhysicsComponent * pc;           /**<The PhysicsComponent inside of ::PHYSICS_COMPONENTS.*/
+    struct AnimationComponent * ac;         /**<The AnimationComponent inside of ::ANIMATION_COMPONENTS.*/
+    
+};
+
 
 /**
  * @brief Registry for entity states used for entity events and behaviors.
@@ -34,7 +65,7 @@ void STATES_INIT();
  * @param physics_type What physics type is required for impulse calculations
  * @returns Pointer to the physics component
  */
-PhysicsComponent * create_physics_component(Entity * ent, CollisionType collision_type, PhysicsType physics_type);
+struct PhysicsComponent * create_physics_component(Entity * ent, CollisionType collision_type, PhysicsType physics_type);
 
 
 /**
@@ -42,7 +73,7 @@ PhysicsComponent * create_physics_component(Entity * ent, CollisionType collisio
  * @param ent Pointer to the entity
  * @returns Pointer to the animation component
  */
-AnimationComponent * create_animation_component(Entity * ent);
+struct AnimationComponent * create_animation_component(Entity * ent);
 
 /**
  * @brief Creates an entity using the free list of ENTITIES.

@@ -25,6 +25,33 @@ typedef struct AudioPortal
 } AudioPortal;
 
 /**
+ * @brief An AudioEmitter that plays audio possibily from a certain position or at a certain time.
+ * @see audio/audio.c
+ * @see ::AUDIO_EMITTERS
+ * @ingroup audio_group
+ */
+typedef struct AudioEmitter
+{
+
+    char path[256]; /**<The path to the sound.*/
+    uint32_t id; /**<The static ID of the AudioEmitter inside of ::AUDIO_EMITTERS.*/
+    ma_sound sound_obj; /**<The miniaudio sound obj.*/
+    ma_lpf_node lpf_node; /**<The low pass filter for this emitter.*/
+    float current_cutoff; /**<The current low pass cutoff.*/
+    float base_volume; /**<The starting volume.*/
+    float current_volume; /**<The current volume.*/
+    float current_distance; /**<The current distance from listener.*/
+    vec3 pos; /**<The position of the AudioEmitter .*/
+    vec3 virtual_pos; /**<The position that we spatialize the emitter at (for example: at the corner instead of behind the wall)*/
+    bool is_loaded; /**<If the emitter is loaded in miniaudio.*/
+    bool is_occludable; /**<If the AudioEmitter can be occluded and needs to go through the AudioPortal system.*/
+    bool is_loop; /**<If the AudioEmitter loops.*/
+    bool free; /**<Indicates if this AudioEmitter is empty or can be replaced.*/
+    
+} AudioEmitter;
+
+struct Player;
+/**
  * @brief Determines if a new IR needs to be signaled from the background thread.
  * @ingroup aprobe_group
  */
@@ -35,7 +62,7 @@ void update_player_audio_probe();
  * @param player The player
  * @ingroup audio_group
  */
-void update_audio_occlusion(Player * player);
+void update_audio_occlusion(struct Player * player);
 
 /**
  * @brief Finds the closest audio portal for a star to travel through.
@@ -107,7 +134,7 @@ void end_emitter(AudioEmitter * e);
  * @param player The player to update audio for.
  * @ingroup audio_group
  */
-void audio_update(Player * player);
+void audio_update(struct Player * player);
 
 /**
  * @brief Unloads an emitter from miniaudio.

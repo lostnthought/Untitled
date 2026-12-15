@@ -3,6 +3,7 @@
 
 #include "utilities/engine_utilities.h"
 #include "utilities/utilities.h"
+#include "load/init.h"
 
 void ESTATE_chair_interact(void * data)
 {
