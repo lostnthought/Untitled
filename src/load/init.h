@@ -18,6 +18,7 @@
 #include <light/lightmap.h>
 #include <core/mesh.h>
 #include <core/animation.h>
+#include <core/acceleration.h>
 #include <ecs/entity.h>
 
 
@@ -168,7 +169,7 @@ extern FileDirectoryRegistry scene_apv_registry;
 extern FileDirectoryRegistry ui_registry;
 /** @} */
 
-
+typedef struct EPAWorkspace EPAWorkspace;
 /**
  * @name Workspaces 
  * @brief Stack workspaces currently for EPA and ASTAR.

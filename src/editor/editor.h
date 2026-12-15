@@ -9,6 +9,193 @@
 #include "core/engine_types.h"
 
 /**
+ * @brief All of these track slider states in the editor UI so that Undo%s with current values can be pushed when sliders start.
+ * @addtogroup editor_group
+ * @{
+ */
+typedef struct MainEditorMenu
+{
+
+    NKSlider res_width;
+    NKSlider res_height;
+
+    NKSlider focal_length;
+    NKSlider fstop;
+    NKSlider sensor_height;
+    NKSlider blur_radius;
+
+} MainEditorMenu;
+
+typedef struct LightEditorMenu
+{
+    
+    NKSlider color_r;
+    NKSlider color_g;
+    NKSlider color_b;
+
+    NKSlider x;
+    NKSlider y;
+    NKSlider z;
+
+    NKSlider rx;
+    NKSlider ry;
+    NKSlider rz;
+
+    NKSlider intensity;
+    NKSlider threshold;
+    
+    NKSlider cone_angle;
+    NKSlider penumbra;
+    
+    NKSlider light_type;
+
+    NKSlider mfactor;
+
+    NKSlider mfactor_enabled;
+
+    NKSlider texels_per_unit;
+    
+    NKSlider lm_iterations;
+    NKSlider probe_iterations;
+    NKSlider ao_iterations;
+    NKSlider ao_threshold;
+
+    NKSlider lm_aabbx;
+    NKSlider lm_aabby;
+    NKSlider lm_aabbz;
+
+    NKSlider aabbe_x;
+    NKSlider aabbe_y;
+    NKSlider aabbe_z;
+
+    NKSlider rp_aabbx;
+    NKSlider rp_aabby;
+    NKSlider rp_aabbz;
+
+    NKSlider rp_aabbe_x;
+    NKSlider rp_aabbe_y;
+    NKSlider rp_aabbe_z;
+    
+    NKSlider rp_fade_x;
+    NKSlider rp_fade_y;
+    NKSlider rp_fade_z;
+    
+    NKSlider rp_capposx;
+    NKSlider rp_capposy;
+    NKSlider rp_capposz;
+
+    NKSlider center_pos;
+    
+} LightEditorMenu;
+
+typedef struct LProbeEditorMenu
+{
+
+    NKSlider OBB_sliders[9];
+    
+} LProbeEditorMenu;
+
+typedef struct AProbeEditorMenu
+{
+
+    NKSlider iterations;
+    NKSlider bounces;
+
+    NKSlider volume;
+    NKSlider wet;
+    
+    NKSlider aportal_pos[3];
+    
+    NKSlider emitter_pos[3];
+    NKSlider emitter_vol;
+    
+    NKSlider apv_res[3];
+    
+    NKSlider OBB_sliders[9];
+    
+} AProbeEditorMenu;
+
+typedef struct UIElementEditorMenu
+{
+
+    NKSlider x;
+    NKSlider y;
+    NKSlider z;
+
+    NKSlider sx;
+    NKSlider sy;
+
+    NKSlider radius;
+    NKSlider angle;
+
+    NKSlider sizex;
+    NKSlider sizey;
+
+    NKSlider layer;
+    
+    NKSlider color;
+
+    NKSlider fill;
+    
+    NKSlider shadow_dist;
+    NKSlider shadow_dirx;
+    NKSlider shadow_diry;
+
+    NKSlider cpadl;
+    NKSlider cpadr;
+    NKSlider cpadu;
+    NKSlider cpadd;
+    NKSlider cpad;
+    NKSlider cscrollx;
+    NKSlider cscrolly;
+
+    
+    NKSlider sliderx;
+    NKSlider slidery;
+    
+    NKSlider slidermin;
+    NKSlider slidermax;
+    
+    NKSlider sliderlen;
+
+    NKSlider sliderscrollscale;
+    
+} UIElementEditorMenu;
+
+typedef struct AssetInstanceEditorMenu
+{
+    
+    NKSlider model[10];
+    
+} AssetInstanceEditorMenu;
+
+typedef struct MeshNodeEditorMenu
+{
+    
+    NKSlider model[10];
+    
+} MeshNodeEditorMenu;
+
+typedef struct TextBoxEditorMenu
+{
+
+    NKSlider translation;
+    NKSlider angle;
+    NKSlider scale;
+    NKSlider text_size;
+    NKSlider layer;
+    NKSlider color;
+    NKSlider fill;
+    NKSlider shadow_dist;
+    NKSlider shadow_dirx;
+    NKSlider shadow_diry;
+    
+    
+} TextBoxEditorMenu;
+
+/** @} */
+
+/**
  * @brief Editor settings and engine global variables that can be changed through the editor. Also houses flags and indices for the editor UI.
  * @see editor/editor.c
  * @ingroup editor_group

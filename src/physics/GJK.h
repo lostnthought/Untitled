@@ -8,6 +8,29 @@
 
 #include "core/engine_types.h"
 
+/**
+ * @brief A workspace used for EPA during collision detection. 
+ * @see epa()
+ * @see physics/GJK.c
+ * @see CollisionPoints
+ */
+typedef struct EPAWorkspace
+{
+
+    SupportVertex vertices[MAX_EPA_VERTICES];                 /**<The vertices of the current polyhedron.*/
+    size_t vertices_count;                                    /**<The amount of vertices.*/
+    MeshFace faces[MAX_EPA_FACES];                            /**<The faces of the current polyhedron.*/
+    size_t faces_count;                                       /**<The amount of faces.*/
+    int indices[MAX_EPA_INDICES];                             /**<Indices into EPAWorkspace.faces that describe which faces are still used (when faces are removed they are simply deleted from this array).*/
+    size_t indices_count;                                     /**<The amount of current faces.*/
+    HorizonEdge horizon_edges[MAX_EPA_HORIZON_EDGES];         /**<The amount of unique edges that are not shared between visible faces.*/
+    size_t horizon_edges_count;                               /**<The amount of horizon edges.*/
+    int horizon_counts[MAX_EPA_HORIZON_COUNTS];               /**<The amount of times each horizon edge appears (if it only appears once then it is evaluated).*/
+    size_t horizon_counts_count;                              /**<The amount of horizon counts.*/
+    int visible_faces_indices[MAX_EPA_VISIBLE_FACES_INDICES]; /**<The faces that are visibile from the newest SupportVertex.*/
+    size_t visible_faces_count;                               /**<The amount of visible faces found.*/
+    
+} EPAWorkspace;
 
 /**
  * @brief GJK polytope construction based on A and B (which can be any CollisionType), calls EPA internally.

@@ -4,6 +4,7 @@
 #include "core/camera.h"
 #include "utilities/utilities.h"
 #include <assert.h>
+#include <physics/GJK.h>
 
 
 /**

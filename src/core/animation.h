@@ -69,6 +69,40 @@ typedef struct AnimationComponent
     
 } AnimationComponent;
 
+typedef struct GLTFAnimationChannel GLTFAnimationChannel;
+/**
+ * @brief Engine-side sampler version of GLTFAnimationSampler with the field allocated.
+ * @see Animation
+ * @see GLTFDoc
+ */
+typedef struct {
+    // count is times, elem is values
+    int count;        
+    float *times;     
+
+    int elem_count;   
+    float *values;    
+    AnimationInterpolation interpolation;
+} AnimationSampler;
+
+
+typedef struct GLTFAnimationChannel GLTFAnimationChannel;
+/**
+ * @brief The structure of an Skeletatal Animation loaded in from GLTFAnimation.
+ * @see GLTFAnimation
+ * @see GLTFDoc
+ */
+typedef struct Animation {
+    
+    char name[256];
+    int asset_id;
+    int sampler_count;
+    AnimationSampler * samplers;
+    int channel_count;
+    GLTFAnimationChannel * channels;
+    
+} Animation;
+
 /**
  * @brief Samples a value for an animation sampler at a certain time value.
  * @param sample The animation sampler to sample.

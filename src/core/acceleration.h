@@ -44,6 +44,22 @@ typedef struct BVHNode
     
 } BVHNode;
 
+
+/**
+ * @brief The BVH for Light%s. 
+ * @see init_light_bvh()
+ * @see bake_lightmap()
+ */
+typedef struct LightBVH
+{
+
+    Vector nodes;         /**<Each node of the BVH.*/
+    size_t * indices;     /**<The indices sorted when initialized.*/
+    size_t indices_count; /**<The amount of indices on init (some lights are omitted).*/
+    Vector lights;        /**<The Light%s that were created (emissive triangles become ::AREA_LIGHT%S).*/
+    
+} LightBVH;
+
 /**
  * @brief Checks if a ray intersects an aabb.
  * @param aabb The aabb to check.
