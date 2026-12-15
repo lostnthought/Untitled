@@ -5566,7 +5566,7 @@ void render_main_menu()
             if (check_equivalencyf(&EDITOR_SETTINGS.third_person_camera_dist, dist, &MAIN_MENU.debug_third_person_camera_dist, NULL))
             {
             
-                push_nk_slider_undo(&MAIN_MENU.debug_third_person_camera_dir, create_undo_structure(UNDOSTRUCT_EDITOR_SETTINGS, NULL, UNDOSPECIAL_NONE), offsetof(EditorSettings, third_person_camera_dist));
+                push_nk_slider_undo(&MAIN_MENU.debug_third_person_camera_dist, create_undo_structure(UNDOSTRUCT_EDITOR_SETTINGS, NULL, UNDOSPECIAL_NONE), offsetof(EditorSettings, third_person_camera_dist));
             }
 
             nk_tree_pop(NK_CTX);
