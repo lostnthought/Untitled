@@ -561,6 +561,8 @@ extern AnimationComponent ANIMATION_COMPONENTS[MAX_ANIMATION_COMPONENTS];
 
 extern Globals GLOBALS; /**<Engine Globals*/
 extern Camera cam; /**<The Camera attached to the Player.*/
+extern Camera third_person_camera; /**<The debug third person Camera attached to the Player.*/
+extern Camera * current_rendering_camera;
 extern Camera LIGHT_CAM[MAX_DIRECTIONAL_LIGHTS]; /**<::DIRECTIONAL_LIGHT Camera%s for shadowmaps*/
 
 

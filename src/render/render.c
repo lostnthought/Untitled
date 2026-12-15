@@ -3023,11 +3023,11 @@ void render()
     if (EDITOR_SETTINGS.MSAA)
     {
         
-        render_to_cubemap_face(&cam, MAIN_FBO.fbo, RENDER_WIDTH, RENDER_HEIGHT, false);
+        render_to_cubemap_face(current_rendering_camera, MAIN_FBO.fbo, RENDER_WIDTH, RENDER_HEIGHT, false);
     }
     else
     {
-        render_to_cubemap_face(&cam, MAIN_RESOLVE_FBO.fbo, RENDER_WIDTH, RENDER_HEIGHT, false);
+        render_to_cubemap_face(current_rendering_camera, MAIN_RESOLVE_FBO.fbo, RENDER_WIDTH, RENDER_HEIGHT, false);
         
     }
 
@@ -3173,6 +3173,31 @@ void render()
         DEBUG_LINES[DEBUG_LINE_COUNT].pos = player.skeleton.right_hip_pos;
         DEBUG_LINES[DEBUG_LINE_COUNT].color = (vec3){1,0,1};
         DEBUG_LINE_COUNT++;
+        DEBUG_LINES[DEBUG_LINE_COUNT].pos = player.skeleton.left_hip_pos;
+        DEBUG_LINES[DEBUG_LINE_COUNT].color = (vec3){1,0.2,0.5};
+        DEBUG_LINE_COUNT++;
+        DEBUG_LINES[DEBUG_LINE_COUNT].pos = player.skeleton.right_hip_pos;
+        DEBUG_LINES[DEBUG_LINE_COUNT].color = (vec3){1,0.2,0.5};
+        DEBUG_LINE_COUNT++;
+        DEBUG_LINES[DEBUG_LINE_COUNT].pos = player.skeleton.pelvis.pos;
+        DEBUG_LINES[DEBUG_LINE_COUNT].color = (vec3){1,1,1};
+        DEBUG_LINE_COUNT++;
+        DEBUG_LINES[DEBUG_LINE_COUNT].pos = player.skeleton.neck.pos;
+        DEBUG_LINES[DEBUG_LINE_COUNT].color = (vec3){1,1,1};
+        DEBUG_LINE_COUNT++;
+
+        OBB cam_obb;
+        cam_obb.center = player.skeleton.neck.pos;
+        cam_obb.extents = (vec3){0.1, 0.1, 0.1};
+        
+        OBB_set_vectors(&cam_obb.rot, player.cam->forward, player.cam->right, player.cam->up);
+
+        
+        DebugVertex neck_obb[24];
+        obb_to_vertices(neck_obb, &cam_obb);
+        vec3 neck_color = {0,1,0};
+        debug_line_check_and_push_points(neck_obb, &neck_color, 24);
+
 
     
     

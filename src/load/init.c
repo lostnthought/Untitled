@@ -485,6 +485,7 @@ void init_player()
     player.radius = 0.4f;
     player.height = 0.8f;
     player.cam = &cam;
+    // player.third_person_camera = &third_person_camera;
     
     player.cam->cam_data.cam_pos.x = spawn_point.x;
     player.cam->cam_data.cam_pos.y = spawn_point.y;
@@ -998,6 +999,8 @@ bool init_globals()
     EDITOR_SETTINGS.audio_probe_bounces = 30;
     EDITOR_SETTINGS.reverb_wet = 0.5f;
     EDITOR_SETTINGS.undo_stack_max_byte_size = 100000000;
+    EDITOR_SETTINGS.third_person_camera_dir = vec3_normalize((vec3){-1, 1, -1});
+    EDITOR_SETTINGS.third_person_camera_dist = 2;
 
     GLOBALS.probe_spacing = 0.5f;
 

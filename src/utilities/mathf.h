@@ -267,6 +267,12 @@ static inline vec3 vec3_sub(vec3 a, vec3 b)
 {
     return (vec3){a.x - b.x, a.y - b.y, a.z - b.z};
 }
+
+static inline vec3 vec3_dir(vec3 from, vec3 to)
+{
+    return vec3_normalize(vec3_sub(to, from));
+}
+
 static inline vec2 vec2_sub(vec2 a, vec2 b)
 {
     return (vec2){a.x - b.x, a.y - b.y};

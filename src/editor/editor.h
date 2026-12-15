@@ -24,6 +24,9 @@ typedef struct MainEditorMenu
     NKSlider sensor_height;
     NKSlider blur_radius;
 
+    NKSlider debug_third_person_camera_dir;
+    NKSlider debug_third_person_camera_dist;
+
 } MainEditorMenu;
 
 typedef struct LightEditorMenu
@@ -287,6 +290,10 @@ typedef struct EditorSettings
     int res_height;
     /** @} */
 
+    bool debug_third_person_camera;
+    vec3 third_person_camera_dir;
+    float third_person_camera_dist;
+    
     /**
      * @name Selected IDs
      * @brief Tracks selected ids for many engine structures.

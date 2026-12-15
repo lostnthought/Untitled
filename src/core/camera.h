@@ -59,6 +59,7 @@ typedef struct Player
     bool sprinting;        /**<Currently unused flag for sprinting.*/
     bool noclip;           /**<Enables flying (but not collisions).*/
     Camera * cam;          /**<Player Camera.*/
+    Camera * third_person_camera;
     PhysicsComponent * pc; /**<PhysicsComponent in ::PHYSICS_COMPONENTS.*/
     vec3 pos;              /**<Currently anchors the Skeleton.*/
     Skeleton skeleton;     /**<Player Skeleton.*/
@@ -146,6 +147,8 @@ void
         Camera * cam
     );
     
+void update_third_person_camera(vec3 pos, vec3 dir, float dist, Camera * cam);
+
 /**
  * @brief Updates a directional light camera and locks it to texel size.
  * @param lcam Pointer to the light camera.

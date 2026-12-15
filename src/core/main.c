@@ -312,6 +312,8 @@ float dt = 0.0f;
 float time = 0;
 
 Camera cam = {0};
+Camera third_person_camera = {0};
+Camera * current_rendering_camera = &cam;
 Camera LIGHT_CAM[MAX_DIRECTIONAL_LIGHTS] = {0};
 int DIRECTIONAL_LIGHT_COUNT = 0;
 
@@ -561,55 +563,55 @@ int main(int argc, char *argv[]) {
     create_performance_overlay();
 
 
-    UIMenu * menu = create_menu();
-    create_ui_element(menu->uID);
-    create_ui_element(menu->uID);
-    create_ui_element(menu->uID);
-    create_ui_element(menu->uID);
-    UIElement * elements = menu->elements;
-    elements[0].translation = (vec2){1000, 500};
-    elements[0].base_pos = (vec2){1000, 500};
-    elements[0].type = UIELEMENT_RECT;
-    elements[0].scale = (vec2){30, 30};
-    elements[0].radius = 0;
-    elements[0].action_callback = ACTION_CALLBACKS[1];
-    elements[0].hover_callback = HOVER_CALLBACKS[0];
-    elements[1].translation = (vec2){1000, 500};
-    elements[1].base_pos = (vec2){1000, 500};
-    elements[1].type = UIELEMENT_RECT;
-    elements[1].radius = 0;
-    elements[1].size = (vec2){1, 1};
-    elements[1].color = (vec4){0,0,0,1};
-    elements[1].layer = 0;
-    elements[1].scale = (vec2){200, 200};
-    elements[0].layer = 1;
-    UIContainer * c = create_ui_container(&elements[1], menu->uID);
+    // UIMenu * menu = create_menu();
+    // create_ui_element(menu->uID);
+    // create_ui_element(menu->uID);
+    // create_ui_element(menu->uID);
+    // create_ui_element(menu->uID);
+    // UIElement * elements = menu->elements;
+    // elements[0].translation = (vec2){1000, 500};
+    // elements[0].base_pos = (vec2){1000, 500};
+    // elements[0].type = UIELEMENT_RECT;
+    // elements[0].scale = (vec2){30, 30};
+    // elements[0].radius = 0;
+    // elements[0].action_callback = ACTION_CALLBACKS[1];
+    // elements[0].hover_callback = HOVER_CALLBACKS[0];
+    // elements[1].translation = (vec2){1000, 500};
+    // elements[1].base_pos = (vec2){1000, 500};
+    // elements[1].type = UIELEMENT_RECT;
+    // elements[1].radius = 0;
+    // elements[1].size = (vec2){1, 1};
+    // elements[1].color = (vec4){0,0,0,1};
+    // elements[1].layer = 0;
+    // elements[1].scale = (vec2){200, 200};
+    // elements[0].layer = 1;
+    // UIContainer * c = create_ui_container(&elements[1], menu->uID);
     
-    elements[0].parent_container = elements[1].container;
+    // elements[0].parent_container = elements[1].container;
 
-    c->child_count = 1;
-    c->children[0] = elements[0].uID;
+    // c->child_count = 1;
+    // c->children[0] = elements[0].uID;
 
-    elements[2].translation = (vec2){1120, 500};
-    elements[2].base_pos = (vec2){1120, 500};
-    elements[2].type = UIELEMENT_RECT;
-    elements[2].scale = (vec2){30, 30};
-    elements[2].radius = 0;
-    elements[2].layer = 1;
-    elements[2].size = (vec2){1, 1};
-    create_slider(&elements[2], (vec2){0,1}, 100);
-    elements[2].as.slider.container = elements[1].container;
-    c->scrollbar = elements[2].uID;
-    c->scroll_dir = (vec2){0, 1};
+    // elements[2].translation = (vec2){1120, 500};
+    // elements[2].base_pos = (vec2){1120, 500};
+    // elements[2].type = UIELEMENT_RECT;
+    // elements[2].scale = (vec2){30, 30};
+    // elements[2].radius = 0;
+    // elements[2].layer = 1;
+    // elements[2].size = (vec2){1, 1};
+    // create_slider(&elements[2], (vec2){0,1}, 100);
+    // elements[2].as.slider.container = elements[1].container;
+    // c->scrollbar = elements[2].uID;
+    // c->scroll_dir = (vec2){0, 1};
 
-    elements[3].translation = (vec2){1500, 500};
-    elements[3].base_pos = (vec2){1120, 500};
-    elements[3].type = UIELEMENT_RECT;
-    elements[3].scale = (vec2){20, 20};
-    elements[3].radius = 0;
-    elements[3].layer = 1;
-    elements[3].size = (vec2){1, 1};
-    create_slider(&elements[3], (vec2){0,1}, 100);
+    // elements[3].translation = (vec2){1500, 500};
+    // elements[3].base_pos = (vec2){1120, 500};
+    // elements[3].type = UIELEMENT_RECT;
+    // elements[3].scale = (vec2){20, 20};
+    // elements[3].radius = 0;
+    // elements[3].layer = 1;
+    // elements[3].size = (vec2){1, 1};
+    // create_slider(&elements[3], (vec2){0,1}, 100);
         
     add_all_text_boxes_to_draw_buffer();
 
@@ -678,6 +680,7 @@ int main(int argc, char *argv[]) {
                 l->layer = DIRECTIONAL_LIGHT_COUNT;
                 DIRECTIONAL_LIGHT_COUNT++;
             }
+            update_third_person_camera(player.pos, EDITOR_SETTINGS.third_person_camera_dir, EDITOR_SETTINGS.third_person_camera_dist, &third_person_camera);
 
             init_scene_bvh();
 

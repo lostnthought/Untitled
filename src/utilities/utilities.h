@@ -607,6 +607,19 @@ static inline void OBB_vectors(mat3 rot, vec3 * fwd, vec3 * right, vec3 * up)
     *up = (vec3){rot.a2, rot.b2, rot.c2};
 }
 
+static inline void OBB_set_vectors(mat3 * rot, vec3 fwd, vec3 right, vec3 up)
+{
+    rot->a0 = fwd.x;
+    rot->b0 = fwd.y;
+    rot->c0 = fwd.z;
+    rot->a1 = right.x;
+    rot->b1 = right.y;
+    rot->c1 = right.z;
+    rot->a2 = up.x;
+    rot->b2 = up.y;
+    rot->c2 = up.z;
+}
+
 static inline vec3 OBB_min_corner(OBB * obb)
 {
     

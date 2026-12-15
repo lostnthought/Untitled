@@ -5,7 +5,44 @@
 #include "utilities/mathf.h"
 #include "utilities/utilities.h"
 #include <core/mesh.h>
+#include <load/init.h>
 
+
+static inline bool debug_line_check_and_push(vec3 pos, vec3 color)
+{
+    if (DEBUG_LINE_COUNT >= DEBUG_LINES_MAX) return false;
+    DEBUG_LINES[DEBUG_LINE_COUNT].pos = pos;
+    DEBUG_LINES[DEBUG_LINE_COUNT].color = color;
+    DEBUG_LINE_COUNT++;
+    return true;
+}
+
+static inline bool debug_line_check_and_push_points(DebugVertex * v, vec3 * color, int vertex_count)
+{
+    if (DEBUG_LINE_COUNT + vertex_count >= DEBUG_LINES_MAX) return false;
+    if (color)
+    {
+        
+        for (int i = 0; i < vertex_count; i++)
+        {
+            DEBUG_LINES[DEBUG_LINE_COUNT].pos = v[i].pos;
+            DEBUG_LINES[DEBUG_LINE_COUNT].color = *color;
+            DEBUG_LINE_COUNT++;
+        }
+    }
+    else
+    {
+        for (int i = 0; i < vertex_count; i++)
+        {
+            DEBUG_LINES[DEBUG_LINE_COUNT].pos = v[i].pos;
+            DEBUG_LINES[DEBUG_LINE_COUNT].color = v[i].color;
+            DEBUG_LINE_COUNT++;
+        }
+        
+    }
+
+    return true;
+}
 
 static inline void start_timer(Timer* t) {
     t->start = SDL_GetPerformanceCounter();

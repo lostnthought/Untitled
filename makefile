@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -g -O3 -Isrc -I ./third-party
+CFLAGS = -Wall -Wextra -g -O3 -Isrc -I ./third-party -MMD -MP
 LDFLAGS = -lmingw32 -lSDL2main -lSDL2 -lopengl32 -lglew32 -lfftw3f-3 
 
 # options you might find useful

@@ -5528,6 +5528,49 @@ void render_main_menu()
 
             nk_tree_pop(NK_CTX);
         }
+        if (nk_tree_push(NK_CTX, NK_TREE_NODE, "Camera Options", NK_MINIMIZED))
+        {
+
+            nk_layout_row_dynamic(NK_CTX, 20, 1);
+            nk_bool tp_cam = EDITOR_SETTINGS.debug_third_person_camera == 1;
+            if (nk_checkbox_label(NK_CTX, "Third Person Camera", &tp_cam))
+            {
+                EDITOR_SETTINGS.debug_third_person_camera = tp_cam;
+                if (EDITOR_SETTINGS.debug_third_person_camera)
+                {
+                    current_rendering_camera = &third_person_camera;
+                }
+                else
+                {
+                    current_rendering_camera = &cam;
+                    
+                }
+            }
+
+            bool dir_dirty = false;
+
+            float xval = nk_propertyf(NK_CTX, "RX", -1000.0f, EDITOR_SETTINGS.third_person_camera_dir.x, 1000.0f, 0.01f, 0.01f);
+            float yval = nk_propertyf(NK_CTX, "RY", -1000.0f, EDITOR_SETTINGS.third_person_camera_dir.y, 1000.0f, 0.01f, 0.01f);
+            float zval = nk_propertyf(NK_CTX, "RZ", -1000.0f, EDITOR_SETTINGS.third_person_camera_dir.z, 1000.0f, 0.01f, 0.01f);
+            if (check_equivalencyv3(&EDITOR_SETTINGS.third_person_camera_dir, (vec3){xval, yval, zval}, &MAIN_MENU.debug_third_person_camera_dir, &dir_dirty))
+            {
+            
+                push_nk_slider_undo(&MAIN_MENU.debug_third_person_camera_dir, create_undo_structure(UNDOSTRUCT_EDITOR_SETTINGS, NULL, UNDOSPECIAL_NONE), offsetof(EditorSettings, third_person_camera_dir));
+            }
+            if (dir_dirty)
+            {
+                EDITOR_SETTINGS.third_person_camera_dir = vec3_normalize(EDITOR_SETTINGS.third_person_camera_dir);
+            }
+            float dist = nk_propertyf(NK_CTX, "Dist", 0.0f, EDITOR_SETTINGS.third_person_camera_dist, 1000.0f, 0.01f, 0.01f);
+            
+            if (check_equivalencyf(&EDITOR_SETTINGS.third_person_camera_dist, dist, &MAIN_MENU.debug_third_person_camera_dist, NULL))
+            {
+            
+                push_nk_slider_undo(&MAIN_MENU.debug_third_person_camera_dir, create_undo_structure(UNDOSTRUCT_EDITOR_SETTINGS, NULL, UNDOSPECIAL_NONE), offsetof(EditorSettings, third_person_camera_dist));
+            }
+
+            nk_tree_pop(NK_CTX);
+        }
         
     }
     nk_end(NK_CTX);

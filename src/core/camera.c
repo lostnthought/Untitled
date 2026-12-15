@@ -131,24 +131,9 @@ static void update_angular_spring(Spring * s, float dt);
  */
 static void calculate_camera_angles(Camera * cam, Spring* s, vec3 input_acceleration, float dt);
 
-void
-    compute_camera_basis
-    (
-        Camera * cam,
-        float yaw,
-        float pitch,
-        float roll,
-        vec3 world_up
-    )
-
+void compute_camera_basis_from_forward(Camera * cam, vec3 world_up, float roll)
 {
     
-    float cos_p = cosf(pitch);
-    cam->forward.x = cosf(yaw) * cos_p;
-    cam->forward.y = sinf(yaw) * cos_p;
-    cam->forward.z = sinf(pitch);
-    cam->forward = vec3_normalize(cam->forward);
-
     vec3 right = vec3_cross(cam->forward, world_up);
     right = vec3_normalize(right);
 
@@ -173,6 +158,29 @@ void
     }
 
 }
+
+void
+    compute_camera_basis
+    (
+        Camera * cam,
+        float yaw,
+        float pitch,
+        float roll,
+        vec3 world_up
+    )
+
+{
+    
+    float cos_p = cosf(pitch);
+    cam->forward.x = cosf(yaw) * cos_p;
+    cam->forward.y = sinf(yaw) * cos_p;
+    cam->forward.z = sinf(pitch);
+    cam->forward = vec3_normalize(cam->forward);
+
+    compute_camera_basis_from_forward(cam, world_up, roll);
+
+}
+
 
 mat4
     make_ortho
@@ -472,32 +480,10 @@ static const float HALTON_8[8][2] = {
     {-0.625000f,  0.777778f }
 };
 
-void
-    update_camera
-    (
-        Skeleton * s,
-        Camera * cam
-    )
 
+void make_standard_camera_matrices(Camera * cam)
 {
-
-    cam->cam_data.cam_pos = vec3_to_vec4(s->neck.pos);
-    if (GLOBALS.noclip)
-    {
-        cam->cam_data.cam_pos = vec3_to_vec4(player.pos);
-    }
-
-    if (GLOBALS.noclip)
-    {
-        
-        compute_camera_basis(cam, cam->yaw, cam->pitch, cam->roll, (vec3){0, 0, 1});
-    }
-    else
-    {
-        
-        compute_camera_basis(cam, s->neck.rotation.x, s->neck.rotation.y, s->neck.rotation.z, (vec3){0, 0, 1});
-    }
-
+    
     cam->cam_data.unjittered_proj = make_projection(
         FOV,
         (float)RENDER_WIDTH / (float)RENDER_HEIGHT,
@@ -555,8 +541,52 @@ void
     m4_inverse((float*)&cam->cam_data.inv_view, (const float *)&cam->cam_data.view);
     m4_inverse((float*)&cam->cam_data.inv_proj, (const float *)&cam->cam_data.proj);
     m4_inverse((float*)&cam->cam_data.unjittered_inv_proj, (const float *)&cam->cam_data.unjittered_proj);
+}
+
+void
+    update_camera
+    (
+        Skeleton * s,
+        Camera * cam
+    )
+
+{
+
+    cam->cam_data.cam_pos = vec3_to_vec4(s->neck.pos);
+    if (GLOBALS.noclip)
+    {
+        cam->cam_data.cam_pos = vec3_to_vec4(player.pos);
+    }
+
+    if (GLOBALS.noclip)
+    {
+        
+        compute_camera_basis(cam, cam->yaw, cam->pitch, cam->roll, (vec3){0, 0, 1});
+    }
+    else
+    {
+        
+        compute_camera_basis(cam, s->neck.rotation.x, s->neck.rotation.y, s->neck.rotation.z, (vec3){0, 0, 1});
+    }
+
+    make_standard_camera_matrices(cam);
+
 
 }
+
+void update_third_person_camera(vec3 pos, vec3 dir, float dist, Camera * cam)
+{
+    
+    cam->cam_data.cam_pos = vec3_to_vec4(vec3_add(pos, vec3_scale(dir, -dist)));
+    cam->forward = dir;
+    compute_camera_basis_from_forward(cam, (vec3){0,0,1}, 0);
+
+    make_standard_camera_matrices(cam);
+    
+}
+
+
+
 
 static float calculate_stride_governor(vec3 player_pos, LegIK *left_leg, LegIK *right_leg)
 {

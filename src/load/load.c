@@ -2,6 +2,7 @@
 #include "load.h"
 #include <stdio.h>
 #include <string.h>
+#include "core/engine_types.h"
 #include "load/init.h"
 #include "light/lightmap.h"
 #include "utilities/types.h"
@@ -164,9 +165,13 @@ GLuint
     ( const char * path )
 
 {
-    const char a[6][12] =
+    // const char * a[6] =
+    // {
+    //     "/pos_x.hdr", "/neg_x.hdr", "/pos_y.hdr", "/neg_y.hdr", "/pos_z.hdr", "/neg_z.hdr"
+    // };
+    const char * a[6] =
     {
-        "/pos_x.hdr", "/neg_x.hdr", "/pos_y.hdr", "/neg_y.hdr", "/pos_z.hdr", "/neg_z.hdr"
+        "/px.png", "/nx.png", "/py.png", "/ny.png", "/pz.png", "/nz.png"
     };
     
     GLuint cubemap = 0;
@@ -183,29 +188,46 @@ GLuint
 
         int w = 0, h = 0, channels = 0;
 
-        float * data = stbi_loadf(c, &w, &h, &channels, 0);
+        // float * data = stbi_loadf(c, &w, &h, &channels, 3);
+        uint8_t * data = stbi_load(c, &w, &h, &channels, 0);
         printf("W %d H %d C %d\n", w, h, channels);
 
         if (!data) {
 
             printf("Failed to load image: %s\n", c);
-            return 0;
+            stbi_image_free(data);
+            continue;
+            // return 0;
         }
         
         if (channels == 3)
         {
             
             glPixelStorei(GL_UNPACK_ALIGNMENT, 3); 
-            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB16F, w, h, 0, GL_RGB, GL_FLOAT, NULL);
-            glTexSubImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, 0, 0, w, h, GL_RGB, GL_FLOAT, data);
+            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB8, w, h, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+            glTexSubImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, 0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, data);
         }
         else
         {
             glPixelStorei(GL_UNPACK_ALIGNMENT, 4); 
-            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_FLOAT, NULL);
-            glTexSubImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, 0, 0, w, h, GL_RGBA, GL_FLOAT, data);
+            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+            glTexSubImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, data);
             
         }
+        // if (channels == 3)
+        // {
+            
+        //     glPixelStorei(GL_UNPACK_ALIGNMENT, 3); 
+        //     glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB16F, w, h, 0, GL_RGB, GL_FLOAT, NULL);
+        //     glTexSubImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, 0, 0, w, h, GL_RGB, GL_FLOAT, data);
+        // }
+        // else
+        // {
+        //     glPixelStorei(GL_UNPACK_ALIGNMENT, 4); 
+        //     glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_FLOAT, NULL);
+        //     glTexSubImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, 0, 0, w, h, GL_RGBA, GL_FLOAT, data);
+            
+        // }
 
         stbi_image_free(data);
         
